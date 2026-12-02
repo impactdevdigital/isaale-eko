@@ -80,7 +80,7 @@ if [ "${2:-}" = "--copy-catalogue" ]; then
     echo "SET session_replication_role = replica;"
     echo "TRUNCATE $LIST CASCADE;"
     (cd "$LIVE_DIR" && docker compose exec -T db sh -c "pg_dump -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" --data-only $ARGS")
-    echo "UPDATE recipes SET approved_by = NULL;"
+    echo "UPDATE public.recipes SET approved_by = NULL;"
   } | compose exec -T stagingdb psql -q -v ON_ERROR_STOP=1 --single-transaction -U staging -d isaale_eko_staging > /dev/null
   # Uploaded product and banner pictures.
   (cd "$LIVE_DIR" && docker compose exec -T app tar -C /var/www/html/storage/app -cf - public) | compose exec -T web tar -C /var/www/html/storage/app -xf -

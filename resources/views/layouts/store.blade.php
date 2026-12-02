@@ -56,7 +56,10 @@
     @guest
         <livewire:store.sign-in />
     @endguest
-    {{-- Asha isn't live yet: floating button hidden on all pages (client request). Restore with <x-store.asha-launcher /> --}}
+    {{-- Asha only shows where ASHA_ENABLED is set (staging while she is tested). --}}
+    @if (\App\Services\Asha\Asha::enabled())
+        <livewire:store.asha-chat />
+    @endif
 
     @livewireScripts
 

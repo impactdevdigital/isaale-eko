@@ -1,0 +1,58 @@
+# A separate copy of the shop for testing, at staging.isaleeeko.com, with its
+# own database. Run with ./deploy-staging.sh. It publishes no ports: the live
+# site's Caddy reaches it over the live network as "staging-web".
+#
+# Service names differ from the live ones ("web", "stagingdb") so they can
+# never be confused with them on the shared network.
+
+name: isaale-eko-staging
+
+services:
+  web:
+    image: isaale-eko-staging:latest
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: stagingdb
+      DB_PORT: "5432"
+      LOG_CHANNEL: stderr
+      AUTORUN_ENABLED: "true"
+    mem_limit: 384m
+    volumes:
+      - storage:/var/www/html/storage/app
+    networks:
+      default:
+      live:
+        aliases: [staging-web]
+    depends_on:
+      stagingdb:
+        condition: service_healthy
+
+  stagingdb:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      POSTGRES_DB: isaale_eko_staging
+      POSTGRES_USER: staging
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U staging -d isaale_eko_staging"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  live:
+    external: true
+    name: isaale-eko_default
+
+volumes:
+  pgdata:
+  storage:

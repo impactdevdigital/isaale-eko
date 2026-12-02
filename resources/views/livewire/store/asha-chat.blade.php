@@ -1,0 +1,175 @@
+{{-- Asha chat, from the Figma "Asha" section (node 1180:72475, e.g. 1180:72526 and 1180:73336). --}}
+@php
+    $avatar = asset('images/store/community/asha-avatar.webp?v=2');
+    $field = 'w-full rounded-[4px] border border-[#DEDEDE] bg-surface px-3 text-[16px] text-ink focus:border-ink focus:outline-none';
+    $first = str((string) auth()->user()?->name)->before(' ')->toString();
+    $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+@endphp
+
+<div x-data="{ open: false, down() { this.$nextTick(() => { const h = this.$refs.history; if (h) h.scrollTop = h.scrollHeight }) } }"
+     x-init="down(); new MutationObserver(() => down()).observe($refs.history, { childList: true, subtree: true })"
+     @cart-open.window="open = false"
+     @keydown.escape.window="open = false">
+
+    {{-- Launcher --}}
+    <button type="button" x-show="! open" @click="open = true; down()" class="group fixed right-4 bottom-4 z-30 md:right-6 md:bottom-6" aria-label="{{ __('Ask Asha, your grocery concierge') }}">
+        <span class="absolute -left-px bottom-1.5 size-5 bg-brand-yellow-70 [clip-path:polygon(0_100%,100%_0,100%_100%)] md:bottom-2" aria-hidden="true"></span>
+        <img src="{{ $avatar }}" alt="" class="relative size-16 rounded-full border-2 border-brand-yellow-70 bg-brand-yellow shadow-[0_5px_20px_rgb(0_0_0/0.23)] transition-transform group-hover:scale-105 md:size-[90px]">
+    </button>
+
+    <section x-show="open" x-cloak aria-label="{{ __('Ask Asha') }}"
+             class="fixed inset-0 z-40 flex flex-col gap-3 bg-surface p-3 sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(760px,calc(100dvh-2rem))] sm:w-[440px] sm:gap-4 sm:rounded-[32px] sm:border sm:border-[#DEDEDE] sm:p-5 sm:shadow-[0_12px_40px_rgb(0_0_0/0.18)]">
+
+        <header class="flex items-center gap-3">
+            <img src="{{ $avatar }}" alt="" class="size-10 rounded-full bg-brand-yellow object-cover">
+            <div class="flex-1">
+                <h2 class="text-[16px] leading-5 font-semibold text-[#0F1724]">Asha</h2>
+                <p class="flex items-center gap-1 text-[12px] leading-[15px] text-[#97A6B8]"><span class="size-2 rounded-full bg-[#10B981]"></span>{{ __('Online • Ready to assist') }}</p>
+            </div>
+            <button type="button" wire:click="clear" class="flex h-[34px] items-center gap-1.5 rounded-full border border-[#DEDEDE] px-3 text-[12px] font-extrabold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="size-3.5" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 12h8l1-12" /></svg>{{ __('Clear') }}
+            </button>
+            <button type="button" @click="open = false" class="flex size-[34px] items-center justify-center rounded-full border border-[#DEDEDE]" aria-label="{{ __('Close') }}"><x-store.icon name="close" class="size-4" /></button>
+        </header>
+
+        <div x-ref="history" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-[#DEDEDE] bg-[#FAFAFA] px-3 py-5" aria-live="polite">
+            <p class="text-center text-[12px] font-medium text-[#97A6B8]">{{ __('Today') }}</p>
+
+            <div class="flex items-start gap-2.5">
+                <img src="{{ $avatar }}" alt="" class="size-8 shrink-0 rounded-full bg-brand-yellow object-cover">
+                <p class="flex-1 rounded-[4px] bg-[#FFE994] p-3.5 text-[14px] leading-[17px] text-[#0F1724]">{{ $first ? __('Hello :name!', ['name' => $first]) : __('Hello!') }} 👋 {{ __('I’m Asha, your intelligent shopper. How can I help you today?') }}</p>
+            </div>
+
+            @foreach ($messages as $i => $message)
+                @if ($message['from'] === 'shopper')
+                    <p wire:key="asha-m{{ $i }}" class="ml-12 self-end whitespace-pre-line rounded-[4px] bg-ink p-3.5 text-[14px] leading-[17px] text-white">{{ $message['text'] }}</p>
+                @else
+                    @php($shown = collect($message['products'] ?? [])->map(fn ($id) => $products->get($id))->filter())
+                    <div wire:key="asha-m{{ $i }}" class="flex items-start gap-2.5">
+                        <img src="{{ $avatar }}" alt="" class="size-8 shrink-0 rounded-full bg-brand-yellow object-cover">
+                        <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-[4px] bg-[#FFE994] p-3.5 text-[14px] leading-[17px] text-[#0F1724]">
+                            <p class="whitespace-pre-line">{{ $message['text'] }}</p>
+
+                            @if ($shown->isNotEmpty())
+                                <div class="flex flex-col gap-3 rounded-md bg-surface p-3">
+                                    <div class="flex snap-x gap-2 overflow-x-auto pb-1">
+                                        @foreach ($shown as $product)
+                                            <x-store.product-card :product="$product" class="w-[150px] shrink-0 snap-start" />
+                                        @endforeach
+                                    </div>
+                                    @php($ids = $shown->filter->inStock()->pluck('defaultVariation.id')->values())
+                                    @if ($ids->count() > 1)
+                                        <button type="button" x-data @click="$dispatch('cart-add-many', { variations: @js($ids) })" class="flex h-[34px] items-center justify-center gap-2 rounded-full bg-ink text-[12px] font-extrabold text-white">
+                                            <x-store.icon name="plus" class="size-3.5" />{{ __('Add all :count items', ['count' => $ids->count()]) }}
+                                        </button>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if (! empty($message['store']))
+                                <div class="flex flex-col gap-2 rounded-md bg-surface p-4">
+                                    <p class="text-[16px] font-extrabold">Ìsàlèè Èkó</p>
+                                    <p class="flex gap-2"><x-store.icon name="location" class="size-4 shrink-0" />333 Main St, Saint John, NB E2K 1J1</p>
+                                    <p class="flex gap-2"><x-store.icon name="phone" class="size-4 shrink-0" />{{ \App\Models\Setting::get('support_phone', '+1 506-333-7474') }}</p>
+                                    <p class="pt-1 font-extrabold">{{ __('Opening hours') }}</p>
+                                    <dl class="divide-y divide-[#EDEDED] text-[12px]">
+                                        @foreach ($hours as $hour)
+                                            <div class="flex justify-between py-1.5">
+                                                <dt>{{ __($days[$hour->weekday]) }}</dt>
+                                                <dd>{{ $hour->is_closed || ! $hour->opens_at ? __('Closed') : \Carbon\Carbon::parse($hour->opens_at)->format('g:ia').' - '.\Carbon\Carbon::parse($hour->closes_at)->format('g:ia') }}</dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                    <a href="https://maps.google.com/?cid=17562637912881559253" target="_blank" rel="noopener" class="flex h-[34px] items-center justify-center rounded-full bg-ink text-[12px] font-extrabold text-white">{{ __('Get directions') }}</a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+
+            <p wire:loading wire:target="send" class="ml-10 text-[13px] text-[#97A6B8]">{{ __('Asha is typing…') }}</p>
+
+            @if ($handover)
+                <div class="flex items-start gap-2.5">
+                    <img src="{{ $avatar }}" alt="" class="size-8 shrink-0 rounded-full bg-brand-yellow object-cover">
+                    <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-[4px] bg-[#FFE994] p-3.5 text-[14px] leading-[17px] text-[#0F1724]">
+                        <p>{{ __('I can send your enquiry to the Ìsàlèè Èkó team. Please share a few details so we can help you quickly.') }}</p>
+                        <form wire:submit="escalate" class="flex flex-col gap-3 rounded-md bg-surface p-4" novalidate>
+                            <div class="flex items-center gap-3">
+                                <span class="flex size-11 shrink-0 items-center justify-center bg-brand-yellow">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="size-5" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v5H5a1 1 0 0 1-1-1v-4Zm16 0h-3v5h2a1 1 0 0 0 1-1v-4Z" /></svg>
+                                </span>
+                                <div>
+                                    <p class="text-[16px] font-extrabold">{{ __('Contact Our Team') }}</p>
+                                    <p class="text-[12px] text-body-muted">{{ __('Send a message to Ìsàlèè Èkó') }}</p>
+                                </div>
+                            </div>
+
+                            @guest
+                                <input type="text" wire:model="name" placeholder="{{ __('Your name') }}" aria-label="{{ __('Your name') }}" autocomplete="name" class="{{ $field }} h-11">
+                                @error('name') <p class="text-body-xs text-price-40">{{ $message }}</p> @enderror
+                                <input type="email" wire:model="email" placeholder="{{ __('Your email address') }}" aria-label="{{ __('Your email address') }}" autocomplete="email" class="{{ $field }} h-11">
+                            @endguest
+                            @error('email') <p class="text-body-xs text-price-40">{{ $message }}</p> @enderror
+
+                            <label class="flex flex-col gap-1.5">
+                                <span>{{ __('What’s your enquiry about?') }} <span class="text-price-40">*</span></span>
+                                <select wire:model="topic" class="{{ $field }} h-11">
+                                    <option value="">{{ __('Select a topic') }}</option>
+                                    @foreach (\App\Livewire\Store\AshaChat::TOPICS as $value => $label)
+                                        <option value="{{ $value }}">{{ __($label) }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            @error('topic') <p class="text-body-xs text-price-40">{{ $message }}</p> @enderror
+
+                            <label class="flex flex-col gap-1.5">
+                                <span>{{ __('Tell us more') }} <span class="text-price-40">*</span></span>
+                                <textarea wire:model="details" rows="3" maxlength="2000" placeholder="{{ __('Type your message here...') }}" class="{{ $field }} py-2"></textarea>
+                            </label>
+                            @error('details') <p class="text-body-xs text-price-40">{{ $message }}</p> @enderror
+
+                            <input type="text" wire:model="orderNumber" placeholder="{{ __('Order number (optional)') }}" aria-label="{{ __('Order number (optional)') }}" class="{{ $field }} h-11">
+
+                            <button type="submit" wire:loading.attr="disabled" wire:target="escalate" class="flex h-[38px] shrink-0 items-center justify-center rounded-full bg-ink text-[12px] font-extrabold text-white disabled:opacity-60">{{ __('Submit Request') }}</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
+            @if ($reference)
+                <div class="flex items-start gap-2.5">
+                    <img src="{{ $avatar }}" alt="" class="size-8 shrink-0 rounded-full bg-brand-yellow object-cover">
+                    <div class="flex-1 rounded-[4px] bg-[#FFE994] p-3.5 text-[14px] leading-[18px] text-[#0F1724]" role="status">
+                        <p class="font-extrabold">{{ __('Your request has been sent') }}</p>
+                        <p>{{ __('Our team will reply by email. Your reference is :reference.', ['reference' => $reference]) }}</p>
+                    </div>
+                </div>
+            @endif
+
+            @if ($messages && ! $handover)
+                <button type="button" @click="open = false" class="h-[34px] shrink-0 rounded-full border border-[#DEDEDE] bg-surface text-[12px] font-extrabold">{{ __('Continue Shopping') }}</button>
+                <button type="button" wire:click="talkToTeam" class="self-center text-[12px] font-bold underline">{{ __('Talk to a person') }}</button>
+            @endif
+        </div>
+
+        <div>
+            <form wire:submit="send" class="flex items-center gap-2">
+                <button type="button" x-data="{ count: {{ $cartCount }} }" @cart-updated.window="count = $event.detail.count" @click="$dispatch('cart-open')"
+                        class="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-yellow" aria-label="{{ __('Open cart') }}">
+                    <x-store.icon name="shopping-bag" class="size-5" />
+                    <span x-show="count > 0" x-cloak x-text="count" class="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-ink text-[13px] text-white"></span>
+                </button>
+                <div class="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-3xl border border-[#DEDEDE] bg-surface pr-2 pl-4 focus-within:border-ink">
+                    <input type="text" wire:model="question" maxlength="500" placeholder="{{ __('Ask Asha anything...') }}" aria-label="{{ __('Ask Asha anything...') }}" class="min-w-0 flex-1 bg-transparent text-[16px] focus:outline-none">
+                    <button type="submit" wire:loading.attr="disabled" wire:target="send" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white disabled:opacity-50" aria-label="{{ __('Send') }}">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M21 3 3 10.5l6.5 2.5L12 20l9-17Z" /></svg>
+                    </button>
+                </div>
+            </form>
+            @error('question') <p class="mt-1 text-body-xs text-price-40">{{ $message }}</p> @enderror
+            <p class="mt-2 text-center text-[11px] leading-[14px] text-body-muted">{{ __('Asha is an AI and can make mistakes. Check allergy information on the packaging and confirm important details with the store.') }}</p>
+        </div>
+    </section>
+</div>

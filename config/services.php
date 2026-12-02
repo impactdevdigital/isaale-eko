@@ -90,9 +90,21 @@ return [
         'signing_secret' => env('DOORDASH_SIGNING_SECRET'),
     ],
 
+    // Ask Asha. Hidden unless ASHA_ENABLED=true (staging first). Which AI she
+    // uses is chosen in Admin, Store Settings.
+    'asha' => [
+        'enabled' => (bool) env('ASHA_ENABLED', false),
+        'daily_limit' => (int) env('ASHA_DAILY_LIMIT', 500),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ASHA_MODEL'),
+        'model' => env('ASHA_MODEL') ?: 'claude-haiku-5-5',
+    ],
+
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite',
     ],
 
 ];

@@ -54,12 +54,41 @@
                                 <div class="flex flex-col gap-3 rounded-md bg-surface p-3">
                                     <div class="flex snap-x gap-2 overflow-x-auto pb-1">
                                         @foreach ($shown as $product)
-                                            <x-store.product-card :product="$product" class="w-[150px] shrink-0 snap-start" />
+                                            @php($sizes = $product->variations->filter->isOrderable()->sortBy('price_cents')->values())
+                                            @php($pick = $sizes->firstWhere('id', $product->defaultVariation?->id) ?? $sizes->first())
+                                            @php($wasAdded = $sizes->pluck('id')->intersect($added)->isNotEmpty())
+                                            <article wire:key="asha-p{{ $i }}-{{ $product->id }}" x-data="{ v: {{ $pick?->id ?? 0 }}, prices: @js($sizes->mapWithKeys(fn ($s) => [$s->id => money($s->price_cents)])) }"
+                                                     class="flex w-[160px] shrink-0 snap-start flex-col overflow-hidden rounded-sm border border-grayscale-40 bg-surface">
+                                                <a href="{{ route('product', $product) }}" class="block aspect-[5/4] border-b border-[#EDEDED]">
+                                                    <img src="{{ asset($product->image) }}" alt="" loading="lazy" @class(['size-full object-cover', 'opacity-40' => ! $pick])>
+                                                </a>
+                                                <div class="flex flex-1 flex-col gap-1.5 p-2.5">
+                                                    <a href="{{ route('product', $product) }}" class="text-[12px] leading-4 font-extrabold capitalize hover:underline">{{ $product->localized_name }}</a>
+                                                    @if ($sizes->count() > 1)
+                                                        <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="{{ __('Size') }}">
+                                                            @foreach ($sizes as $size)
+                                                                <button type="button" role="radio" @click="v = {{ $size->id }}" :aria-checked="v === {{ $size->id }}"
+                                                                        :class="v === {{ $size->id }} ? 'border-ink bg-ink text-white' : 'border-grayscale-40 bg-surface'"
+                                                                        class="rounded-full border px-2 py-0.5 text-[10px] font-bold">{{ $size->name ?: __('Standard') }}</button>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                    @if ($pick)
+                                                        <p class="mt-auto text-[16px] font-extrabold text-price-40" x-text="prices[v]">{{ money($pick->price_cents) }}</p>
+                                                        <button type="button" @click="$wire.addItem(v)" class="flex h-8 items-center justify-center gap-1.5 rounded-full border border-ink text-[11px] font-extrabold hover:bg-ink hover:text-white">
+                                                            <x-store.icon :name="$wasAdded ? 'check' : 'bag'" class="size-3" />
+                                                            {{ $wasAdded ? __('Added · add more') : __('Add to cart') }}
+                                                        </button>
+                                                    @else
+                                                        <p class="mt-auto text-[11px] font-bold text-body-muted">{{ __('Out of stock') }}</p>
+                                                    @endif
+                                                </div>
+                                            </article>
                                         @endforeach
                                     </div>
-                                    @php($ids = $shown->filter->inStock()->pluck('defaultVariation.id')->values())
+                                    @php($ids = $shown->map(fn ($p) => ($p->variations->firstWhere('id', $p->defaultVariation?->id) ?? $p->variations->filter->isOrderable()->sortBy('price_cents')->first()))->filter(fn ($v) => $v?->isOrderable())->pluck('id')->values())
                                     @if ($ids->count() > 1)
-                                        <button type="button" x-data @click="$dispatch('cart-add-many', { variations: @js($ids) })" class="flex h-[34px] items-center justify-center gap-2 rounded-full bg-ink text-[12px] font-extrabold text-white">
+                                        <button type="button" wire:click="addAll(@js($ids))" class="flex h-[34px] items-center justify-center gap-2 rounded-full bg-ink text-[12px] font-extrabold text-white">
                                             <x-store.icon name="plus" class="size-3.5" />{{ __('Add all :count items', ['count' => $ids->count()]) }}
                                         </button>
                                     @endif
@@ -235,10 +264,58 @@
             @endif
         </div>
 
+        @if ($cartOpen)
+            @php($subtotal = app(\App\Support\Cart::class)->subtotalCents($cartLines))
+            <div class="flex max-h-[45%] shrink-0 flex-col rounded-3xl border border-[#DEDEDE] bg-surface" aria-label="{{ __('Your basket') }}">
+                <div class="flex items-center justify-between border-b border-[#EDEDED] px-4 py-3">
+                    <p class="text-[15px] font-extrabold">{{ __('Your basket') }} <span class="text-[12px] font-bold text-body-muted">({{ $cartLines->sum('quantity') }})</span></p>
+                    <button type="button" wire:click="toggleCart" class="flex size-7 items-center justify-center rounded-full border border-[#DEDEDE]" aria-label="{{ __('Close basket') }}"><x-store.icon name="close" class="size-3.5" /></button>
+                </div>
+                @if ($cartLines->isEmpty())
+                    <p class="px-4 py-6 text-center text-[13px] text-body-muted">{{ __('Your basket is empty. Ask me for something to cook!') }}</p>
+                @else
+                    <ul class="min-h-0 flex-1 divide-y divide-[#EDEDED] overflow-y-auto px-4">
+                        @foreach ($cartLines as $line)
+                            <li wire:key="asha-cart-{{ $line->variation->id }}" class="flex items-center gap-3 py-2.5">
+                                <img src="{{ asset($line->variation->product->image) }}" alt="" class="size-11 shrink-0 rounded-sm border border-[#EDEDED] object-cover">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-[12px] font-extrabold">{{ $line->variation->product->localized_name }}</p>
+                                    <p class="truncate text-[11px] text-body-muted">{{ $line->variation->name }}</p>
+                                    @if (! $line->available)
+                                        <p class="text-[11px] font-bold text-price-40">{{ __('Out of stock') }}</p>
+                                    @else
+                                        <p class="text-[13px] font-extrabold text-price-40">{{ money($line->variation->price_cents * $line->quantity) }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex shrink-0 items-center rounded-full border border-[#DEDEDE]">
+                                    <button type="button" wire:click="changeQuantity({{ $line->variation->id }}, -1)" class="flex size-7 items-center justify-center" aria-label="{{ __('One less') }}"><x-store.icon name="minus" class="size-3" /></button>
+                                    <span class="w-5 text-center text-[12px] font-bold">{{ $line->quantity }}</span>
+                                    <button type="button" wire:click="changeQuantity({{ $line->variation->id }}, 1)" class="flex size-7 items-center justify-center" aria-label="{{ __('One more') }}"><x-store.icon name="plus" class="size-3" /></button>
+                                </div>
+                                <button type="button" wire:click="removeItem({{ $line->variation->id }})" class="text-[11px] font-bold underline">{{ __('Remove') }}</button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <div class="flex flex-col gap-2 border-t border-[#EDEDED] px-4 py-3">
+                        <p class="flex justify-between text-[15px] font-extrabold"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></p>
+                        @if ($budget)
+                            <p @class(['text-[12px] font-bold', 'text-[#007D49]' => ! $budget->over, 'text-price-40' => $budget->over])>
+                                {{ $budget->over ? __(':amount over your :budget budget', ['amount' => money($budget->over), 'budget' => money($budget->budget)]) : __(':amount left of your :budget budget', ['amount' => money($budget->left), 'budget' => money($budget->budget)]) }}
+                            </p>
+                        @endif
+                        <div class="flex gap-2">
+                            <a href="{{ route('cart') }}" class="flex h-[38px] flex-1 items-center justify-center rounded-full border border-ink text-[12px] font-extrabold">{{ __('View cart') }}</a>
+                            <a href="{{ route('checkout') }}" class="flex h-[38px] flex-1 items-center justify-center rounded-full bg-ink text-[12px] font-extrabold text-white">{{ __('Checkout') }}</a>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
+
         <div>
             <form wire:submit="send" class="flex items-center gap-2">
-                <button type="button" x-data="{ count: {{ $cartCount }} }" @cart-updated.window="count = $event.detail.count" @click="$dispatch('cart-open')"
-                        class="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-yellow" aria-label="{{ __('Open cart') }}">
+                <button type="button" x-data="{ count: {{ $cartCount }} }" @cart-updated.window="count = $event.detail.count" wire:click="toggleCart" aria-expanded="{{ $cartOpen ? 'true' : 'false' }}"
+                        @class(['relative flex size-14 shrink-0 items-center justify-center rounded-full', 'bg-ink text-white' => $cartOpen, 'bg-brand-yellow' => ! $cartOpen]) aria-label="{{ __('Your basket') }}">
                     <x-store.icon name="shopping-bag" class="size-5" />
                     <span x-show="count > 0" x-cloak x-text="count" class="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-ink text-[13px] text-white"></span>
                 </button>

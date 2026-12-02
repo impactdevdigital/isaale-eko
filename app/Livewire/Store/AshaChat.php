@@ -66,6 +66,13 @@ class AshaChat extends Component
 
     public string $orderEmail = '';
 
+    /** The small basket inside the chat. */
+    public bool $cartOpen = false;
+
+    /** Variations just added from the chat, to show "Added". */
+    #[Locked]
+    public array $added = [];
+
     public string $name = '';
 
     public string $email = '';
@@ -220,6 +227,60 @@ class AshaChat extends Component
         $this->reset('details', 'orderNumber');
     }
 
+    // ----- Basket inside the chat -------------------------------------------
+
+    /** Add one size of a product shown in the chat. */
+    public function addItem(int $variation): void
+    {
+        $cart = app(Cart::class);
+
+        if ($cart->add($variation)) {
+            $this->added[] = $variation;
+        }
+
+        $this->cartChanged($cart);
+    }
+
+    /** "Add all": the chosen size of each product card in one message. */
+    public function addAll(array $variations): void
+    {
+        $cart = app(Cart::class);
+
+        foreach (array_slice(array_unique(array_map('intval', $variations)), 0, 12) as $id) {
+            if ($cart->add($id)) {
+                $this->added[] = $id;
+            }
+        }
+
+        $this->cartChanged($cart);
+    }
+
+    public function toggleCart(): void
+    {
+        $this->cartOpen = ! $this->cartOpen;
+    }
+
+    public function changeQuantity(int $variation, int $by): void
+    {
+        $cart = app(Cart::class);
+        $cart->setQuantity($variation, $cart->quantity($variation) + ($by > 0 ? 1 : -1));
+        $this->cartChanged($cart);
+    }
+
+    public function removeItem(int $variation): void
+    {
+        $cart = app(Cart::class);
+        $cart->remove($variation);
+        $this->cartChanged($cart);
+    }
+
+    private function cartChanged(Cart $cart): void
+    {
+        $this->added = array_slice(array_values(array_unique($this->added)), -30);
+        $this->dispatch('cart-updated', count: $cart->count());
+        $this->dispatch('budget-updated');
+    }
+
     // ----- Recipes and budget -----------------------------------------------
 
     /**
@@ -371,7 +432,7 @@ class AshaChat extends Component
     public function clear(): void
     {
         session()->forget('asha.messages');
-        $this->reset('messages', 'question', 'offer', 'handover', 'reference', 'pendingOrder', 'orderEmail', 'topic', 'details', 'summary', 'category', 'orderNumber');
+        $this->reset('messages', 'added', 'cartOpen', 'question', 'offer', 'handover', 'reference', 'pendingOrder', 'orderEmail', 'topic', 'details', 'summary', 'category', 'orderNumber');
         $this->resetErrorBag();
     }
 
@@ -390,7 +451,8 @@ class AshaChat extends Component
         $ids = collect($this->messages)->pluck('products')->flatten()->filter()->unique();
 
         return view('livewire.store.asha-chat', [
-            'products' => $ids->isEmpty() ? collect() : Product::forCard()->whereKey($ids)->get()->keyBy('id'),
+            'products' => $ids->isEmpty() ? collect() : Product::forCard()->with('variations')->whereKey($ids)->get()->keyBy('id'),
+            'cartLines' => $this->cartOpen ? app(Cart::class)->lines() : collect(),
             'hours' => collect($this->messages)->contains(fn ($m) => ! empty($m['store']))
                 ? StoreHour::orderBy('weekday')->get() : collect(),
             'cartCount' => app(Cart::class)->count(),

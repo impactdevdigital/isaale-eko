@@ -211,3 +211,36 @@ it('lets managers add answers and clear unanswered questions', function () {
     expect(AshaKnowledge::sole()->answer)->toBe('Not yet, but soon.')
         ->and(AshaUnanswered::sole()->resolved_at)->not->toBeNull();
 });
+
+it('shows every size of a product and adds the one picked', function () {
+    $this->seed(DemoCatalogSeeder::class);
+    $product = Product::has('variations')->firstOrFail();
+    $small = $product->variations()->create(['name' => 'Trial size', 'price_cents' => 150, 'stock_quantity' => 5, 'sort_order' => 99]);
+    geminiSays(['reply' => 'Here it is.', 'product_ids' => [$product->id]]);
+
+    $chat = Livewire::test(AshaChat::class)
+        ->set('question', 'Do you have '.$product->name.'?')
+        ->call('send')
+        ->assertSee('Trial size');
+
+    $chat->call('addItem', $small->id)->assertDispatched('cart-updated');
+    expect(app(Cart::class)->quantity($small->id))->toBe(1);
+});
+
+it('opens a small basket in the chat and changes quantities there', function () {
+    $this->seed(DemoCatalogSeeder::class);
+    $variation = Product::forCard()->get()->first->inStock()->defaultVariation;
+    app(Cart::class)->add($variation->id);
+
+    $chat = Livewire::test(AshaChat::class)
+        ->call('toggleCart')
+        ->assertSee('Your basket')
+        ->assertSee($variation->product->localized_name)
+        ->assertSee('Checkout')
+        ->call('changeQuantity', $variation->id, 1);
+
+    expect(app(Cart::class)->quantity($variation->id))->toBe(2);
+
+    $chat->call('removeItem', $variation->id);
+    expect(app(Cart::class)->count())->toBe(0);
+});

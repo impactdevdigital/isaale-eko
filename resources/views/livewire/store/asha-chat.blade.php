@@ -83,6 +83,69 @@
                                     <a href="https://maps.google.com/?cid=17562637912881559253" target="_blank" rel="noopener" class="flex h-[34px] items-center justify-center rounded-full bg-ink text-[12px] font-extrabold text-white">{{ __('Get directions') }}</a>
                                 </div>
                             @endif
+
+                            @if ($card = $message['recipe'] ?? null)
+                                <div class="flex flex-col gap-3 rounded-md bg-surface p-3">
+                                    <a href="{{ $card['url'] }}" class="flex items-center gap-3">
+                                        @if ($card['image'])
+                                            <img src="{{ asset($card['image']) }}" alt="" class="size-14 shrink-0 rounded-md object-cover">
+                                        @endif
+                                        <span>
+                                            <span class="block text-[15px] font-extrabold hover:underline">{{ $card['title'] }}</span>
+                                            <span class="text-[12px] text-body-muted">{{ trans_choice('{1} Serves 1|[2,*] Serves :count', $card['people'], ['count' => $card['people']]) }}</span>
+                                        </span>
+                                    </a>
+
+                                    @if ($card['budget'])
+                                        @php($fits = $card['total'] <= $card['budget'])
+                                        <div @class(['rounded-md px-3 py-2 text-[12px] leading-4', 'bg-[#DAF4E7] text-[#007D49]' => $fits, 'bg-[#FFF0EC] text-[#B42309]' => ! $fits])>
+                                            <p class="font-extrabold">{{ __('Your budget: :amount', ['amount' => money($card['budget'])]) }}</p>
+                                            @if ($fits)
+                                                <p>{{ __('These ingredients come to :total, leaving :left.', ['total' => money($card['total']), 'left' => money($card['budget'] - $card['total'])]) }}</p>
+                                            @else
+                                                <p>{{ __('These ingredients come to :total, :over over. Leave out optional items, cook for fewer people, or see Build My Basket in your basket for swaps.', ['total' => money($card['total']), 'over' => money($card['total'] - $card['budget'])]) }}</p>
+                                            @endif
+                                            @if ($card['cheaper'])
+                                                <p class="mt-1">{{ __('I picked our lower-priced options (usual choice: :usual).', ['usual' => money($card['usual_total'])]) }}</p>
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    <ul class="divide-y divide-[#EDEDED] text-[13px] leading-4">
+                                        @foreach ($card['lines'] as $line)
+                                            <li class="flex items-center justify-between gap-3 py-2">
+                                                <span>
+                                                    <span class="block font-bold">{{ $line['ingredient'] }}@if ($line['optional']) <span class="font-normal text-body-muted">({{ __('optional') }})</span>@endif</span>
+                                                    <span class="text-[11px] text-body-muted">{{ $line['name'] ? $line['quantity'].' × '.$line['name'] : __('Not in stock right now') }}</span>
+                                                </span>
+                                                <span class="shrink-0 font-extrabold text-price-40">{{ $line['variation'] ? money($line['cents']) : '' }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    <p class="flex justify-between text-[14px] font-extrabold"><span>{{ __('Total (required items)') }}</span><span>{{ money($card['total']) }}</span></p>
+
+                                    @if (isset($card['added']))
+                                        <p class="rounded-md bg-[#DAF4E7] px-3 py-2 text-[12px] font-bold text-[#007D49]" role="status">{{ trans_choice('{0} Nothing could be added, the items are out of stock.|{1} Added 1 item to your basket.|[2,*] Added :count items to your basket.', $card['added'], ['count' => $card['added']]) }}</p>
+                                    @else
+                                        <button type="button" wire:click="addRecipe({{ $i }})" wire:loading.attr="disabled" class="flex h-[34px] items-center justify-center gap-2 rounded-full bg-ink text-[12px] font-extrabold text-white disabled:opacity-60">
+                                            <x-store.icon name="plus" class="size-3.5" />{{ __('Add ingredients to cart') }}
+                                        </button>
+                                    @endif
+                                </div>
+                            @elseif (! empty($message['budget']))
+                                <p class="rounded-md bg-surface px-3 py-2 text-[12px] font-bold">{{ __('Build My Basket is on: :amount. Your basket shows what is left as you shop.', ['amount' => money($message['budget'])]) }}</p>
+                            @endif
+
+                            @if ($order = $message['order'] ?? null)
+                                <div class="flex flex-col gap-1.5 rounded-md bg-surface p-4 text-[13px]">
+                                    <p class="text-[15px] font-extrabold">{{ __('Order :number', ['number' => $order['number']]) }}</p>
+                                    <p><span class="text-body-muted">{{ __('Status') }}:</span> <strong>{{ __($order['stage']) }}</strong></p>
+                                    @if ($order['pickup'])
+                                        <p><span class="text-body-muted">{{ __('Pickup') }}:</span> {{ $order['pickup'] }}</p>
+                                    @endif
+                                    <p><span class="text-body-muted">{{ __('Items') }}:</span> {{ $order['items'] }} · {{ money($order['total']) }}</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -90,11 +153,29 @@
 
             <p wire:loading wire:target="send" class="ml-10 text-[13px] text-[#97A6B8]">{{ __('Asha is typing…') }}</p>
 
+            @if ($offer)
+                <div class="ml-10 flex gap-2">
+                    <button type="button" wire:click="acceptOffer" class="h-[34px] flex-1 rounded-full bg-ink text-[12px] font-extrabold text-white">{{ __('Yes, contact the team') }}</button>
+                    <button type="button" wire:click="declineOffer" class="h-[34px] flex-1 rounded-full border border-[#DEDEDE] bg-surface text-[12px] font-extrabold">{{ __('No, thanks') }}</button>
+                </div>
+            @endif
+
+            @if ($pendingOrder)
+                <form wire:submit="checkOrder" class="ml-10 flex flex-col gap-2 rounded-md border border-[#DEDEDE] bg-surface p-3" novalidate>
+                    <p class="text-[13px] leading-4">{{ __('To keep your order private, enter the email address you used for order :number.', ['number' => $pendingOrder]) }}</p>
+                    <div class="flex gap-2">
+                        <input type="email" wire:model="orderEmail" autocomplete="email" placeholder="{{ __('Email address') }}" aria-label="{{ __('Email address') }}" class="{{ $field }} h-10 min-w-0 flex-1">
+                        <button type="submit" class="h-10 shrink-0 rounded-full bg-ink px-4 text-[12px] font-extrabold text-white">{{ __('Check') }}</button>
+                    </div>
+                    @error('orderEmail') <p class="text-body-xs text-price-40">{{ $message }}</p> @enderror
+                </form>
+            @endif
+
             @if ($handover)
                 <div class="flex items-start gap-2.5">
                     <img src="{{ $avatar }}" alt="" class="size-8 shrink-0 rounded-full bg-brand-yellow object-cover">
                     <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-[4px] bg-[#FFE994] p-3.5 text-[14px] leading-[17px] text-[#0F1724]">
-                        <p>{{ __('I can send your enquiry to the Ìsàlèè Èkó team. Please share a few details so we can help you quickly.') }}</p>
+                        <p>{{ __('Please share a few details so the Ìsàlèè Èkó team can help you quickly.') }}</p>
                         <form wire:submit="escalate" class="flex flex-col gap-3 rounded-md bg-surface p-4" novalidate>
                             <div class="flex items-center gap-3">
                                 <span class="flex size-11 shrink-0 items-center justify-center bg-brand-yellow">
@@ -148,7 +229,7 @@
                 </div>
             @endif
 
-            @if ($messages && ! $handover)
+            @if ($messages && ! $handover && ! $offer && ! $pendingOrder)
                 <button type="button" @click="open = false" class="h-[34px] shrink-0 rounded-full border border-[#DEDEDE] bg-surface text-[12px] font-extrabold">{{ __('Continue Shopping') }}</button>
                 <button type="button" wire:click="talkToTeam" class="self-center text-[12px] font-bold underline">{{ __('Talk to a person') }}</button>
             @endif

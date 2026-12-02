@@ -6,9 +6,14 @@ use App\Mail\AshaEscalationMail;
 use App\Models\Order;
 use App\Models\OrderIssue;
 use App\Models\Product;
+use App\Models\Recipe;
 use App\Models\Setting;
 use App\Models\StoreHour;
 use App\Services\Asha\Asha;
+use App\Services\Baskets\BudgetBuilder;
+use App\Services\Kitchen\RecipeResolver;
+use App\Services\Kitchen\ResolvedLine;
+use App\Services\Kitchen\ResolvedRecipe;
 use App\Support\Cart;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -18,8 +23,12 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * The floating Ask Asha chat. When a shopper needs a person it collects their
- * details, opens a case on the Issues Desk and emails staff.
+ * The floating Ask Asha chat. Asha answers; the shop's own code prices
+ * recipes against a budget, adds ingredients to the basket and shows an
+ * order's status once the shopper proves it is theirs. Nothing goes to
+ * staff until the shopper says yes and fills in the contact form.
+ *
+ * The conversation lives in this visitor's session only, and Clear wipes it.
  */
 class AshaChat extends Component
 {
@@ -30,11 +39,15 @@ class AshaChat extends Component
         'other' => 'Something else',
     ];
 
-    /** @var array<int, array{from: string, text: string, products?: array<int, int>, store?: bool}> */
+    /** @var array<int, array<string, mixed>> */
     #[Locked]
     public array $messages = [];
 
     public string $question = '';
+
+    /** Asha has asked whether to pass this to the team. */
+    #[Locked]
+    public bool $offer = false;
 
     public bool $handover = false;
 
@@ -46,6 +59,12 @@ class AshaChat extends Component
 
     #[Locked]
     public ?string $reference = null;
+
+    /** An order number waiting for the shopper's email. */
+    #[Locked]
+    public ?string $pendingOrder = null;
+
+    public string $orderEmail = '';
 
     public string $name = '';
 
@@ -59,7 +78,7 @@ class AshaChat extends Component
 
     public function mount(): void
     {
-        // The chat survives moving between pages.
+        // The chat survives moving between pages, for this visitor only.
         $this->messages = session('asha.messages', []);
         $this->name = (string) Auth::user()?->name;
         $this->email = (string) Auth::user()?->email;
@@ -86,30 +105,53 @@ class AshaChat extends Component
 
         $this->messages[] = ['from' => 'shopper', 'text' => trim($this->question)];
         $this->reset('question');
+        $this->offer = $this->handover = false;
+        $this->reference = $this->pendingOrder = null;
 
         $answer = $asha->answer($this->messages);
-        $this->messages[] = ['from' => 'asha', 'text' => $answer['reply'], 'products' => $answer['product_ids'], 'store' => $answer['show_store_info']];
-        $this->messages = array_slice($this->messages, -20);
-        session(['asha.messages' => $this->messages]);
+        $message = ['from' => 'asha', 'text' => $answer['reply'], 'products' => $answer['product_ids'], 'store' => $answer['show_store_info']];
 
-        if ($answer['needs_staff']) {
-            $this->handover = true;
-            $this->reference = null;
+        if ($answer['recipe_id'] && ($recipe = Recipe::approved()->find($answer['recipe_id']))) {
+            $message['recipe'] = $this->recipeCard($recipe, $answer['people'], $answer['budget_cents']);
+            $message['products'] = [];
+        } elseif ($answer['budget_cents']) {
+            $this->useBudget($answer['budget_cents']);
+            $message['budget'] = $answer['budget_cents'];
+        }
+
+        if ($answer['order_number'] !== '') {
+            $order = $this->ownOrder($answer['order_number'], null);
+            $order ? $message['order'] = $this->orderCard($order) : $this->pendingOrder = $answer['order_number'];
+        }
+
+        $this->say($message);
+
+        if ($answer['offer_staff']) {
+            $this->offer = true;
             $this->category = $answer['category'];
             $this->summary = $answer['summary'];
             $this->topic = ['safety' => 'safety', 'problem' => 'order'][$answer['category']] ?? 'product';
         }
     }
 
-    public function clear(): void
+    // ----- Team handover: only after the shopper says yes -------------------
+
+    public function acceptOffer(): void
     {
-        session()->forget('asha.messages');
-        $this->reset('messages', 'question', 'handover', 'reference', 'topic', 'details', 'summary', 'category', 'orderNumber');
-        $this->resetErrorBag();
+        $this->offer = false;
+        $this->handover = true;
+        $this->reference = null;
+    }
+
+    public function declineOffer(): void
+    {
+        $this->offer = false;
+        $this->say(['from' => 'asha', 'text' => __('No problem. Is there anything else I can help you with?')]);
     }
 
     public function talkToTeam(): void
     {
+        $this->offer = false;
         $this->handover = true;
         $this->reference = null;
     }
@@ -126,9 +168,6 @@ class AshaChat extends Component
             'details' => ['required', 'string', 'max:2000'],
         ], ['topic.required' => __('Select a topic.'), 'details.required' => __('Tell us a little more.')]);
 
-        // A safety concern Asha spotted stays one, whatever topic is picked.
-        $kind = $this->category === 'safety' || $this->topic === 'safety' ? 'safety' : ($this->topic === 'order' ? 'problem' : 'enquiry');
-
         $key = 'asha-case:'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($key, 3)) {
@@ -139,11 +178,11 @@ class AshaChat extends Component
 
         RateLimiter::hit($key, 3600);
 
+        // A safety concern Asha spotted stays one, whatever topic is picked.
+        $kind = $this->category === 'safety' || $this->topic === 'safety' ? 'safety' : ($this->topic === 'order' ? 'problem' : 'enquiry');
         $email = strtolower(trim($this->email));
         $number = strtoupper(ltrim(trim($this->orderNumber), '#'));
-        // Only link an order that belongs to the email given.
-        $order = $number === '' ? null : Order::where('number', $number)->get()
-            ->first(fn (Order $o) => strtolower((string) $o->contact_email) === $email || (Auth::id() && $o->user_id === Auth::id()));
+        $order = $number === '' ? null : $this->ownOrder($number, $email);
 
         $transcript = collect($this->messages)
             ->map(fn ($m) => ($m['from'] === 'shopper' ? 'Shopper: ' : 'Asha: ').$m['text'])
@@ -181,6 +220,171 @@ class AshaChat extends Component
         $this->reset('details', 'orderNumber');
     }
 
+    // ----- Recipes and budget -----------------------------------------------
+
+    /**
+     * Add one recipe card's ingredients, in their quantities, to the basket.
+     */
+    public function addRecipe(int $index): void
+    {
+        $card = $this->messages[$index]['recipe'] ?? null;
+
+        if (! $card) {
+            return;
+        }
+
+        $cart = app(Cart::class);
+        $added = 0;
+
+        foreach ($card['lines'] as $line) {
+            if ($line['variation'] && $cart->add($line['variation'], $line['quantity'])) {
+                $added++;
+            }
+        }
+
+        $this->messages[$index]['recipe']['added'] = $added;
+        session(['asha.messages' => $this->messages]);
+        $this->dispatch('cart-updated', count: $cart->count());
+        $this->dispatch('budget-updated');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function recipeCard(Recipe $recipe, int $people, ?int $budget): array
+    {
+        $resolver = app(RecipeResolver::class);
+        $people = $people ?: max(1, (int) ($recipe->base_servings ?: 4));
+        $usual = $resolver->resolve($recipe, $people);
+        $chosen = $usual;
+        $cheaper = false;
+
+        if ($budget) {
+            $this->useBudget($budget);
+            $cheapest = $resolver->resolve($recipe, $people, 'cheapest');
+
+            // Over budget: switch to the cheapest packs and brands we stock.
+            if ($usual->totalCents() > $budget && $cheapest->totalCents() < $usual->totalCents()) {
+                $chosen = $cheapest;
+                $cheaper = true;
+            }
+        }
+
+        $total = $chosen->totalCents();
+
+        return [
+            'id' => $recipe->id,
+            'title' => $recipe->title,
+            'image' => $recipe->image_url ?: $recipe->image,
+            'url' => route('kitchen.recipe', $recipe),
+            'people' => $people,
+            'budget' => $budget,
+            'total' => $total,
+            'usual_total' => $usual->totalCents(),
+            'cheaper' => $cheaper,
+            'missing' => $chosen->missingRequired()->map(fn (ResolvedLine $l) => $l->ingredient->name)->values()->all(),
+            'lines' => $this->lines($chosen),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function lines(ResolvedRecipe $resolved): array
+    {
+        return $resolved->lines
+            ->sortBy(fn (ResolvedLine $l) => $l->role === 'required' ? 0 : 1)
+            ->map(fn (ResolvedLine $l) => [
+                'ingredient' => $l->ingredient->name,
+                'optional' => $l->role !== 'required',
+                'variation' => $l->variation?->id,
+                'product' => $l->variation?->product_id,
+                'name' => $l->variation ? trim($l->variation->product->name.' '.$l->variation->name) : null,
+                'quantity' => $l->quantity,
+                'cents' => $l->totalCents(),
+            ])->values()->all();
+    }
+
+    /** Turn on Build My Basket with this budget, as the basket would. */
+    private function useBudget(int $cents): void
+    {
+        app(BudgetBuilder::class)->setBudget($cents);
+        $this->dispatch('budget-updated');
+    }
+
+    // ----- Order status: only for the order's own shopper -------------------
+
+    public function checkOrder(): void
+    {
+        $this->validate(['orderEmail' => ['required', 'email:rfc', 'max:255']], ['orderEmail.required' => __('Enter the email you used for the order.')]);
+
+        $key = 'asha-order:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 6)) {
+            $this->addError('orderEmail', __('Too many tries. Try again later.'));
+
+            return;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        $order = $this->pendingOrder ? $this->ownOrder($this->pendingOrder, strtolower(trim($this->orderEmail))) : null;
+        $number = $this->pendingOrder;
+        $this->reset('orderEmail');
+        $this->pendingOrder = null;
+
+        $this->say($order
+            ? ['from' => 'asha', 'text' => __('Here is order :number.', ['number' => $order->number]), 'order' => $this->orderCard($order)]
+            : ['from' => 'asha', 'text' => __('I couldn’t find order :number with that email. Check both and try again, or ask me to pass this to the team.', ['number' => $number])]);
+    }
+
+    /** The order, if the email given or the signed-in shopper owns it. */
+    private function ownOrder(string $number, ?string $email): ?Order
+    {
+        $number = strtoupper(ltrim(trim($number), '#'));
+
+        return Order::with('items')->where('number', $number)->get()
+            ->first(fn (Order $o) => ($email && strtolower((string) $o->contact_email) === $email) || (Auth::id() && $o->user_id === Auth::id()));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function orderCard(Order $order): array
+    {
+        $tz = config('shop.timezone');
+
+        return [
+            'number' => $order->number,
+            'status' => $order->statusLabel(),
+            'stage' => $order->stageLabel(),
+            'pickup' => $order->pickup_starts_at
+                ? $order->pickup_starts_at->timezone($tz)->format('D j M, g:ia').($order->pickup_ends_at ? ' - '.$order->pickup_ends_at->timezone($tz)->format('g:ia') : '')
+                : null,
+            'items' => (int) $order->items->sum('quantity'),
+            'total' => $order->total_cents,
+        ];
+    }
+
+    // ----- Housekeeping -------------------------------------------------------
+
+    public function clear(): void
+    {
+        session()->forget('asha.messages');
+        $this->reset('messages', 'question', 'offer', 'handover', 'reference', 'pendingOrder', 'orderEmail', 'topic', 'details', 'summary', 'category', 'orderNumber');
+        $this->resetErrorBag();
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     */
+    private function say(array $message): void
+    {
+        $this->messages[] = $message;
+        $this->messages = array_slice($this->messages, -20);
+        session(['asha.messages' => $this->messages]);
+    }
+
     public function render()
     {
         $ids = collect($this->messages)->pluck('products')->flatten()->filter()->unique();
@@ -190,6 +394,7 @@ class AshaChat extends Component
             'hours' => collect($this->messages)->contains(fn ($m) => ! empty($m['store']))
                 ? StoreHour::orderBy('weekday')->get() : collect(),
             'cartCount' => app(Cart::class)->count(),
+            'budget' => app(BudgetBuilder::class)->status(),
         ]);
     }
 }

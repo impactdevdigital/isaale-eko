@@ -1,12 +1,21 @@
 <?php
 
+use App\Livewire\Admin\AshaKnowledgeManager;
 use App\Livewire\Store\AshaChat;
 use App\Mail\AshaEscalationMail;
+use App\Models\AshaKnowledge;
+use App\Models\AshaUnanswered;
+use App\Models\Order;
 use App\Models\OrderIssue;
 use App\Models\Product;
+use App\Models\Recipe;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\Asha\Asha;
+use App\Services\Baskets\BudgetBuilder;
+use App\Support\Cart;
 use Database\Seeders\DemoCatalogSeeder;
+use Database\Seeders\KitchenSeeder;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -18,6 +27,9 @@ beforeEach(function () {
 
 function geminiSays(array $answer): void
 {
+    $answer += ['reply' => 'OK.', 'offer_staff' => false, 'category' => 'enquiry', 'summary' => '', 'product_ids' => [], 'show_store_info' => false,
+        'recipe_id' => 0, 'people' => 0, 'budget' => 0, 'unanswered' => '', 'order_number' => ''];
+
     Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['steps' => [
         ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => json_encode($answer)]]],
     ]])]);
@@ -29,26 +41,36 @@ it('is hidden unless switched on', function () {
     $this->get('/')->assertOk()->assertDontSeeLivewire(AshaChat::class);
 });
 
-it('answers with Gemini and keeps email addresses out of the request', function () {
-    geminiSays(['reply' => 'We open at 9.', 'needs_staff' => false, 'category' => 'enquiry', 'summary' => '']);
+it('answers with Gemini, sends staff answers, and keeps email addresses out', function () {
+    AshaKnowledge::create(['question' => 'When does fresh fish arrive?', 'answer' => 'Every Thursday morning.']);
+    AshaKnowledge::create(['question' => 'Old answer', 'answer' => 'Hidden', 'is_active' => false]);
+    geminiSays(['reply' => 'Fresh fish arrives every Thursday.']);
 
     Livewire::test(AshaChat::class)
-        ->set('question', 'When do you open? I am ada@example.com')
+        ->set('question', 'what day is fish delivered? I am ada@example.com')
         ->call('send')
-        ->assertSee('We open at 9.')
-        ->assertSet('handover', false);
+        ->assertSee('Fresh fish arrives every Thursday.')
+        ->assertSet('offer', false);
 
-    Http::assertSent(fn (Request $r) => $r['store'] === false && ! str_contains($r['input'], 'ada@example.com'));
+    Http::assertSent(fn (Request $r) => $r['store'] === false
+        && ! str_contains($r['input'], 'ada@example.com')
+        && str_contains($r['system_instruction'], 'Every Thursday morning.')
+        && ! str_contains($r['system_instruction'], 'Hidden'));
 });
 
-it('opens a case and emails staff when a person is needed', function () {
+it('asks before showing the contact form, then opens a case and emails staff', function () {
     Mail::fake();
     Setting::put('asha_alert_email', 'team@example.com');
-    geminiSays(['reply' => 'Let me pass this on.', 'needs_staff' => true, 'category' => 'safety', 'summary' => 'Spoiled fish.']);
+    geminiSays(['reply' => 'I am sorry. Shall I pass this to the team?', 'offer_staff' => true, 'category' => 'safety', 'summary' => 'Spoiled fish.']);
 
-    Livewire::test(AshaChat::class)
+    $chat = Livewire::test(AshaChat::class)
         ->set('question', 'My fish was spoiled')
         ->call('send')
+        ->assertSet('offer', true)
+        ->assertSet('handover', false)
+        ->assertDontSee('Submit Request');
+
+    $chat->call('acceptOffer')
         ->assertSet('handover', true)
         ->set('name', 'Ada')
         ->set('email', 'ada@example.com')
@@ -62,22 +84,130 @@ it('opens a case and emails staff when a person is needed', function () {
     Mail::assertSent(AshaEscalationMail::class, fn ($mail) => $mail->hasTo('team@example.com'));
 });
 
+it('opens no case when the shopper says no', function () {
+    geminiSays(['reply' => 'I do not know. Shall I ask the team?', 'offer_staff' => true, 'unanswered' => 'no_answer']);
+
+    Livewire::test(AshaChat::class)
+        ->set('question', 'Do you sell gift cards?')
+        ->call('send')
+        ->call('declineOffer')
+        ->assertSet('offer', false)
+        ->assertSet('handover', false);
+
+    expect(OrderIssue::count())->toBe(0)
+        ->and(AshaUnanswered::sole()->question)->toBe('Do you sell gift cards?');
+});
+
+it('groups repeats of an unanswered question', function () {
+    AshaUnanswered::record('Do you sell gift cards?');
+    AshaUnanswered::record('do you sell gift cards');
+
+    expect(AshaUnanswered::sole()->times_asked)->toBe(2);
+});
+
 it('offers the team when the AI fails', function () {
     Http::fake(['*' => Http::response('down', 500)]);
 
-    expect(app(Asha::class)->answer([['from' => 'shopper', 'text' => 'Hi']])['needs_staff'])->toBeTrue();
+    expect(app(Asha::class)->answer([['from' => 'shopper', 'text' => 'Hi']])['offer_staff'])->toBeTrue();
 });
 
 it('shows only products it offered the AI, as cards that can be added', function () {
     $this->seed(DemoCatalogSeeder::class);
     $okra = Product::where('slug', 'fresh-okra')->firstOrFail();
-    geminiSays(['reply' => 'Here you go.', 'needs_staff' => false, 'category' => 'enquiry', 'summary' => '', 'product_ids' => [$okra->id, 999999], 'show_store_info' => true]);
+    geminiSays(['reply' => 'Here you go.', 'product_ids' => [$okra->id, 999999], 'show_store_info' => true]);
 
     Livewire::test(AshaChat::class)
         ->set('question', 'Do you have okra?')
         ->call('send')
         ->assertSee($okra->name)
         ->assertSee('333 Main St')
-        ->assertSee('cart-add', false)
         ->assertSet('messages.1.products', [$okra->id]);
+});
+
+it('prices a recipe against a budget, turns on Build My Basket and adds the ingredients', function () {
+    $this->seed(DemoCatalogSeeder::class);
+    $this->seed(KitchenSeeder::class);
+    $recipe = Recipe::approved()->whereHas('ingredients')->firstOrFail();
+    geminiSays(['reply' => 'Here is what you need.', 'recipe_id' => $recipe->id, 'budget' => 30]);
+
+    $chat = Livewire::test(AshaChat::class)
+        ->set('question', 'I have just $30 for '.$recipe->title)
+        ->call('send')
+        ->assertSee($recipe->title)
+        ->assertSee('Your budget');
+
+    expect(app(BudgetBuilder::class)->budget())->toBe(3000);
+
+    $card = $chat->get('messages.1.recipe');
+    expect($card['lines'])->not->toBeEmpty();
+
+    $chat->call('addRecipe', 1)->assertDispatched('cart-updated');
+    expect(app(Cart::class)->count())->toBeGreaterThan(0);
+});
+
+it('logs a recipe it does not have', function () {
+    geminiSays(['reply' => 'We do not have that recipe yet.', 'unanswered' => 'no_recipe', 'recipe_id' => 12345]);
+
+    Livewire::test(AshaChat::class)
+        ->set('question', 'ingredients for ackee and saltfish')
+        ->call('send')
+        ->assertSet('messages.1.recipe', null);
+
+    expect(AshaUnanswered::sole()->reason)->toBe('no_recipe');
+});
+
+it('shows an order only to someone with its email', function () {
+    $order = Order::create([
+        'number' => 'ISA-ASHA01',
+        'status' => Order::STATUS_PAID,
+        'fulfilment' => 'pickup',
+        'contact_name' => 'Kemi',
+        'contact_email' => 'kemi@example.com',
+        'pickup_starts_at' => now()->addDay(),
+        'pickup_ends_at' => now()->addDay()->addHours(2),
+        'subtotal_cents' => 848,
+        'total_cents' => 848,
+        'payment_method' => 'card',
+        'placed_at' => now(),
+    ]);
+
+    $ask = function () use ($order) {
+        geminiSays(['reply' => 'Let me check.', 'order_number' => $order->number]);
+
+        return Livewire::test(AshaChat::class)
+            ->set('question', 'Where is order '.$order->number.'?')
+            ->call('send')
+            ->assertSet('pendingOrder', $order->number);
+    };
+
+    // A stranger with the number sees nothing.
+    $ask()->set('orderEmail', 'someone@else.com')
+        ->call('checkOrder')
+        ->assertSet('pendingOrder', null)
+        ->assertDontSee($order->stageLabel())
+        ->assertSee('couldn’t find');
+
+    // The shopper who placed it sees its status.
+    $ask()->set('orderEmail', 'Kemi@example.com')
+        ->call('checkOrder')
+        ->assertSee($order->stageLabel());
+});
+
+it('lets managers add answers and clear unanswered questions', function () {
+    $manager = User::factory()->create(['is_admin' => true, 'is_active' => true, 'role' => User::ROLE_MANAGER]);
+    $associate = User::factory()->create(['is_admin' => true, 'is_active' => true, 'role' => User::ROLE_ASSOCIATE]);
+    AshaUnanswered::record('Do you sell gift cards?');
+
+    $this->actingAs($associate)->get('/admin/asha')->assertForbidden();
+    $this->actingAs($manager)->get('/admin/asha')->assertOk()->assertSee('Do you sell gift cards?');
+
+    Livewire::actingAs($manager)->test(AshaKnowledgeManager::class)
+        ->call('answerQuestion', AshaUnanswered::sole()->id)
+        ->assertSet('question', 'Do you sell gift cards?')
+        ->set('answer', 'Not yet, but soon.')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(AshaKnowledge::sole()->answer)->toBe('Not yet, but soon.')
+        ->and(AshaUnanswered::sole()->resolved_at)->not->toBeNull();
 });

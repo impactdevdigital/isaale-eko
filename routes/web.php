@@ -9,6 +9,7 @@ use App\Http\Controllers\Store\SessionController;
 use App\Http\Controllers\Store\SitemapController;
 use App\Livewire\Admin\AdminLogin;
 use App\Livewire\Admin\AnalyticsDashboard;
+use App\Livewire\Admin\AshaKnowledgeManager;
 use App\Livewire\Admin\BannersManager;
 use App\Livewire\Admin\CategoriesManager;
 use App\Livewire\Admin\Dashboard;
@@ -146,6 +147,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/loyalty', LoyaltyTracker::class)->middleware('admin:manager')->name('loyalty');
         Route::get('/analytics', AnalyticsDashboard::class)->middleware('admin:manager')->name('analytics');
         Route::get('/newsletter', NewsletterSignups::class)->middleware('admin:manager')->name('newsletter');
+        Route::get('/asha', AshaKnowledgeManager::class)->middleware('admin:manager')->name('asha');
         Route::get('/staff', StaffManager::class)->middleware('admin:manager')->name('staff');
         Route::get('/square-check', SquareCatalogCheck::class)->middleware('admin:manager')->name('square-check');
     });

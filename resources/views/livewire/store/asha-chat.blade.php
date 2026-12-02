@@ -69,7 +69,7 @@
                                                             @foreach ($sizes as $size)
                                                                 <button type="button" role="radio" @click="v = {{ $size->id }}" :aria-checked="v === {{ $size->id }}"
                                                                         :class="v === {{ $size->id }} ? 'border-ink bg-ink text-white' : 'border-grayscale-40 bg-surface'"
-                                                                        class="rounded-full border px-2 py-0.5 text-[10px] font-bold">{{ $size->name ?: __('Standard') }}</button>
+                                                                        class="rounded-full border px-2 py-0.5 text-[10px] font-bold">{{ ($size->name ?: __('Standard')).' · '.money($size->price_cents) }}</button>
                                                             @endforeach
                                                         </div>
                                                     @endif

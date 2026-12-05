@@ -1,27 +1,12 @@
+@php($reviews = \App\Models\Review::shown()->get()->map(fn ($r) => ['quote' => $r->localizedQuote(), 'author' => $r->author])->values())
+@if ($reviews->isNotEmpty())
 <section class="mb-12" aria-labelledby="testimonials-heading">
     <div class="flex flex-col lg:flex-row gap-4 lg:gap-6 items-stretch"
          x-data="{
              current: 0,
              playing: true,
              timer: null,
-             reviews: [
-                 {
-                     quote: 'Food has always been how I show love. It’s how I keep my family close, no matter where we are in the world.',
-                     author: 'Rwame Okafor'
-                 },
-                 {
-                     quote: 'Fresh, familiar and always packed with care. Finding genuine ingredients here made all the difference.',
-                     author: 'Amara Diallo'
-                 },
-                 {
-                     quote: 'I found all the ingredients I missed from home. Prompt delivery and authentic flavours every time.',
-                     author: 'Kofi Mensah'
-                 },
-                 {
-                     quote: 'Reliable delivery and a brilliant range. Everything arrived fresh and beautifully packaged.',
-                     author: 'Fatima Al-Hassan'
-                 }
-             ],
+             reviews: @js($reviews),
              init() {
                  this.timer = setInterval(() => {
                      if (this.playing) {
@@ -116,3 +101,4 @@
         </div>
     </div>
 </section>
+@endif

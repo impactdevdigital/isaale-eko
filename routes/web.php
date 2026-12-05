@@ -11,6 +11,7 @@ use App\Livewire\Admin\AdminLogin;
 use App\Livewire\Admin\AnalyticsDashboard;
 use App\Livewire\Admin\AshaKnowledgeManager;
 use App\Livewire\Admin\BannersManager;
+use App\Livewire\Admin\ReviewsManager;
 use App\Livewire\Admin\CategoriesManager;
 use App\Livewire\Admin\Dashboard;
 use App\Livewire\Admin\IssuesDesk;
@@ -140,6 +141,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/recipes', RecipesManager::class)->name('recipes');
         Route::get('/stories', StoriesManager::class)->name('stories');
         Route::get('/banners', BannersManager::class)->name('banners');
+        Route::get('/reviews', ReviewsManager::class)->name('reviews');
         Route::get('/settings', StoreSettings::class)->middleware('admin:manager')->name('settings');
         Route::get('/hours', StoreHoursEditor::class)->name('hours');
         Route::get('/payments', PaymentMethods::class)->middleware('admin:manager')->name('payments');

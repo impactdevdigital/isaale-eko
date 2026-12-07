@@ -78,6 +78,9 @@ class CategoriesManager extends Component
     // Form fields
     public string $name = '';
 
+    /** French name shown on the French site. Empty falls back to the English name. */
+    public string $name_fr = '';
+
     public string $slug = '';
 
     public ?int $parent_id = null;
@@ -217,6 +220,7 @@ class CategoriesManager extends Component
         $this->resetValidation();
         $this->editingCategoryId = null;
         $this->name = '';
+        $this->name_fr = '';
         $this->slug = '';
         $this->parent_id = $parentId;
         $this->square_id = '';
@@ -239,6 +243,7 @@ class CategoriesManager extends Component
 
         $this->editingCategoryId = $category->id;
         $this->name = $category->name;
+        $this->name_fr = (string) ($category->name_fr ?? '');
         $this->slug = $category->slug;
         $this->parent_id = $category->parent_id;
         $this->square_id = $category->square_id ?? '';
@@ -258,6 +263,7 @@ class CategoriesManager extends Component
     {
         $rules = [
             'name' => 'required|string|max:255',
+            'name_fr' => 'nullable|string|max:255',
             'slug' => 'required|string|max:255|unique:categories,slug,'.($this->editingCategoryId ?? 'NULL'),
             'parent_id' => [
                 'nullable',
@@ -289,6 +295,7 @@ class CategoriesManager extends Component
 
         $data = [
             'name' => trim($this->name),
+            'name_fr' => trim($this->name_fr) ?: null,
             'slug' => Str::slug($this->slug ?: $this->name),
             'parent_id' => $this->parent_id ?: null,
             'square_id' => trim($this->square_id) ?: null,

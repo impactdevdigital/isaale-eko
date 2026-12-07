@@ -10,9 +10,9 @@
 
 <x-layouts::store :title="'Order '.$order->number">
     <div class="page-container pt-6 pb-20 md:pt-10">
-        <nav aria-label="Breadcrumb" class="text-[11px] leading-[14px] font-semibold text-body-muted">
+        <nav aria-label="{{ __('Breadcrumb') }}" class="text-[11px] leading-[14px] font-semibold text-body-muted">
             <ol class="flex items-center gap-1.5">
-                <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+                <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
                 <li aria-hidden="true">/</li>
                 <li class="font-bold text-ink" aria-current="page">{{ $justPlaced ? 'Order Confirmation' : 'Order '.$order->number }}</li>
             </ol>
@@ -146,7 +146,7 @@
                     <div class="flex justify-between"><dt class="text-body-muted">{{ $order->discountLabel() }}</dt><dd class="text-stock-50">&minus;{{ money($order->discount_cents) }}</dd></div>
                 @endif
                 <div class="flex justify-between"><dt class="text-body-muted">{{ $order->fulfilment === 'pickup' ? 'Pickup fee' : 'Delivery fee' }}</dt><dd>{{ money($order->delivery_fee_cents) }}</dd></div>
-                <div class="mt-2 flex justify-between text-[18px] font-bold"><dt>Total</dt><dd>{{ money($order->total_cents) }}</dd></div>
+                <div class="mt-2 flex justify-between text-[18px] font-bold"><dt>{{ __('Total') }}</dt><dd>{{ money($order->total_cents) }}</dd></div>
             </dl>
         </section>
     </div>

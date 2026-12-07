@@ -3,6 +3,7 @@
 namespace App\Livewire\Store;
 
 use App\Livewire\Store\Concerns\BuildsBasketToBudget;
+use App\Livewire\Store\Concerns\SavesToWishlist;
 use App\Livewire\Store\Concerns\SpendsLoyaltyReward;
 use App\Models\Product;
 use App\Services\Baskets\BudgetBuilder;
@@ -19,7 +20,7 @@ use Livewire\Component;
 #[Title('Your basket')]
 class CartPage extends Component
 {
-    use BuildsBasketToBudget, SpendsLoyaltyReward;
+    use BuildsBasketToBudget, SavesToWishlist, SpendsLoyaltyReward;
 
     public function increment(int $variation): void
     {
@@ -95,6 +96,7 @@ class CartPage extends Component
         app(PromotionEngine::class)->recordExposure($totals->promotion, 'basket');
 
         return view('livewire.store.cart-page', [
+            'wishlisted' => $this->wishlistedProductIds(),
             'available' => $lines->filter->available,
             'unavailable' => $lines->reject->available,
             'checkoutLines' => $checkoutLines,

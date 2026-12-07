@@ -37,7 +37,7 @@
                 @foreach ([$bestLeft, null, $bestRight] as $group)
                     @if ($group === null)
                         <div class="relative min-h-[681px] overflow-hidden bg-[#DFDFDF]">
-                            <img src="{{ asset('images/store/home/best-seller-banner.png') }}" alt="" loading="lazy" width="433" height="576"
+                            <img src="{{ asset('images/store/home/best-seller-banner.webp') }}" alt="" loading="lazy" width="433" height="576"
                                  class="pointer-events-none absolute inset-x-0 top-[44.2%] h-auto w-full max-w-none lg:top-[55.65%] xl:top-[37.58%]">
                             <div class="relative flex max-w-[460px] flex-col items-start gap-2 p-6">
                                 <h3 class="text-h2-mobile font-bold text-black capitalize">Better Shopping Marketplace</h3>
@@ -121,7 +121,7 @@
                     <p class="text-[15px] leading-6 text-[#575042] md:text-[16px] md:leading-[25px]">Tell Asha what you’re cooking, who’s coming, or what you can’t find. She’ll help you build a practical shopping list from our shelves.</p>
                     <div class="flex flex-wrap gap-[7px] pt-2.5 pb-[7px]">
                         @foreach (['What can I make with plantain?', 'Do you have egusi?', 'Best rice for jollof?'] as $prompt)
-                            <button type="button" class="rounded-full border border-[#CFC7B4] bg-surface px-[11px] py-2 text-[11px] leading-[14px] transition-colors hover:border-ink">{{ $prompt }}</button>
+                            <span aria-disabled="true" class="cursor-not-allowed rounded-full border border-[#CFC7B4] bg-surface px-[11px] py-2 text-[11px] leading-[14px] text-body-muted">{{ $prompt }}</span>
                         @endforeach
                     </div>
                     <div>
@@ -136,7 +136,7 @@
                     <h2 class="text-h2-mobile text-white md:text-hero-mobile">A Modern Market With Community At Its Heart.</h2>
                     <p class="max-w-[330px] pt-[3px] pb-4 text-[13px] leading-5 text-[#C9C9C9]">Meet local makers, taste new flavours and celebrate the cultures that make every table richer.</p>
                     <div>
-                        <a href="#" class="inline-flex rounded-full bg-brand-yellow py-3 pl-5 pr-[22px] text-[14px] leading-[18px] font-extrabold transition-colors hover:bg-brand-yellow-60">See what’s on</a>
+                        <a href="{{ route('community') }}" wire:navigate class="inline-flex rounded-full bg-brand-yellow py-3 pl-5 pr-[22px] text-[14px] leading-[18px] font-extrabold transition-colors hover:bg-brand-yellow-60">{{ __('See what’s on') }}</a>
                     </div>
                 </div>
                 <img src="{{ asset('images/store/community/market.webp') }}" alt="A shopper choosing plantain at the market" loading="lazy" class="aspect-[3/2] w-full rounded-xl object-cover lg:h-[440px] lg:aspect-auto">

@@ -92,11 +92,11 @@ test('Square categories imported before the menu existed are merged into it', fu
         ->and(Category::find($copy->id))->toBeNull();
 });
 
-test('the shop filters list flat Square categories and hide countries without products', function () {
+test('the shop filters list flat Square categories and list every listed country', function () {
     $category = Category::create(['name' => 'Pantry', 'slug' => 'pantry']);
     Country::create(['name' => 'Ghana', 'slug' => 'ghana']);
     $product = Product::create(['name' => 'Gari', 'slug' => 'gari', 'category_id' => $category->id]);
     $product->variations()->create(['price_cents' => 299]);
 
-    $this->get('/shop')->assertOk()->assertSee('Pantry')->assertDontSee('Ghana');
+    $this->get('/shop')->assertOk()->assertSee('Pantry')->assertSee('Ghana');
 });

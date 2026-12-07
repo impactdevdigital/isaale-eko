@@ -78,7 +78,7 @@
             @switch($state)
                 @case('in_stock')
                     <div class="flex items-center gap-2.5 bg-stock-0 px-3.5 py-3 text-[12px] leading-4 font-bold text-stock-50">
-                        <x-store.icon name="box" /> In stock · Ready to deliver
+                        <x-store.icon name="box" /> {{ __('In stock · Ready to deliver') }}
                     </div>
                     @break
                 @case('low_stock')
@@ -126,9 +126,9 @@
             {{-- Buy --}}
             <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
                 <div @class(['flex h-11 shrink-0 items-center rounded-full border border-grayscale-40 bg-surface', 'opacity-50' => ! $canBuy])>
-                    <button type="button" wire:click="decrement" @disabled(! $canBuy || $quantity <= 1) class="-m-px flex size-11 items-center justify-center rounded-full border border-grayscale-40 bg-surface text-[16px] leading-[21px] font-extrabold transition-colors enabled:hover:border-ink" aria-label="Decrease quantity">−</button>
+                    <button type="button" wire:click="decrement" @disabled(! $canBuy || $quantity <= 1) class="-m-px flex size-11 items-center justify-center rounded-full border border-grayscale-40 bg-surface text-[16px] leading-[21px] font-extrabold transition-colors enabled:hover:border-ink" aria-label="{{ __('Decrease quantity') }}">−</button>
                     <span class="w-[50px] text-center text-[16px] leading-[21px] font-extrabold" aria-live="polite">{{ $quantity }}</span>
-                    <button type="button" wire:click="increment" @disabled(! $canBuy) class="-m-px flex size-11 items-center justify-center rounded-full border border-grayscale-40 bg-surface text-[16px] leading-[21px] font-extrabold transition-colors enabled:hover:border-ink" aria-label="Increase quantity">+</button>
+                    <button type="button" wire:click="increment" @disabled(! $canBuy) class="-m-px flex size-11 items-center justify-center rounded-full border border-grayscale-40 bg-surface text-[16px] leading-[21px] font-extrabold transition-colors enabled:hover:border-ink" aria-label="{{ __('Increase quantity') }}">+</button>
                 </div>
 
                 @if ($canBuy)
@@ -157,8 +157,8 @@
                         <p class="rounded-sm bg-stock-0 px-4 py-3 text-body-sm text-stock-50">Thanks! We’ll email {{ $email }} as soon as it’s back.</p>
                     @else
                         <form wire:submit="notify" class="flex h-16 items-center rounded-full border border-grayscale-40 p-2 pl-6 focus-within:border-ink">
-                            <label for="notify-email" class="sr-only">Email address</label>
-                            <input id="notify-email" type="email" wire:model="email" required placeholder="Your email address" class="min-w-0 flex-1 bg-transparent text-[16px] placeholder:text-body-muted focus:outline-none">
+                            <label for="notify-email" class="sr-only">{{ __('Email address') }}</label>
+                            <input id="notify-email" type="email" wire:model="email" required placeholder="{{ __('Your email address') }}" class="min-w-0 flex-1 bg-transparent text-[16px] placeholder:text-body-muted focus:outline-none">
                             <button type="submit" class="h-full rounded-full bg-ink px-5 text-[14px] font-extrabold text-white">{{ __('Notify me') }}</button>
                         </form>
                         @error('email') <p class="text-body-sm text-price-40">{{ $message }}</p> @enderror

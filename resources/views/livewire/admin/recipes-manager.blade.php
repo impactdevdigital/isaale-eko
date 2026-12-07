@@ -321,6 +321,13 @@
                                     Approve Live
                                 </button>
                             @endif
+                            @if ($isApproved)
+                                <button type="button" wire:click="unpublishRecipe({{ $recipe->id }})"
+                                        wire:confirm="Take this recipe off the website? It stays here as a draft."
+                                        class="px-2.5 py-1.5 rounded-xl bg-white border border-[#EEEEEE] text-xs font-bold text-[#686868] hover:bg-[#F6F6F6]">
+                                    Unpublish
+                                </button>
+                            @endif
                             <button type="button"
                                     wire:click="editRecipe({{ $recipe->id }})"
                                     class="px-3 py-1.5 rounded-xl bg-white border border-[#EEEEEE] text-xs font-bold text-[#111111] hover:bg-[#F6F6F6] transition-colors shadow-2xs">
@@ -648,12 +655,26 @@
 
                                     <div class="col-span-2 sm:col-span-1">
                                         <label class="block text-xs font-bold text-[#111111] mb-1">Origin Country</label>
-                                        <select wire:model="country_id" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs font-semibold text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20">
-                                            <option value="">Regional</option>
+                                        <select wire:model.live="country_id" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs font-semibold text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20">
+                                            <option value="">Regional (no single country)</option>
                                             @foreach ($countries as $c)
                                                 <option value="{{ $c->id }}">{{ $c->name }}</option>
                                             @endforeach
+                                            @if ($extraCountries->isNotEmpty())
+                                                <option value="other">Another African or Caribbean country...</option>
+                                            @endif
                                         </select>
+                                        @if ($country_id === 'other')
+                                            <select wire:model="otherCountry" class="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs font-semibold text-[#111111] focus:bg-white focus:outline-none">
+                                                <option value="">Choose a country</option>
+                                                @foreach ($extraCountries as $name)
+                                                    <option value="{{ $name }}">{{ $name }}</option>
+                                                @endforeach
+                                            </select>
+                                            @error('otherCountry') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                        @endif
+                                        @error('country_id') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                        <p class="text-[10px] text-[#686868] mt-1">Decides which country tab the recipe appears under on the website.</p>
                                     </div>
                                 </div>
 
@@ -690,56 +711,91 @@
                                     @error('steps') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
-                                <!-- Dish Photo Selector -->
+                                <!-- Dish Photo: upload, replace or remove -->
                                 <div class="p-4 rounded-2xl bg-[#FAFAFA] border border-[#EEEEEE] space-y-3">
-                                    <div class="flex items-center justify-between">
+                                    <div class="flex items-center justify-between gap-3">
                                         <div>
                                             <span class="block text-xs font-bold text-[#111111]">Recipe Photo</span>
-                                            <span class="block text-[11px] text-[#686868]">Choose from meal presets or upload custom artwork.</span>
+                                            <span class="block text-[11px] text-[#686868]">Upload your own picture, or choose one below. JPG, PNG, WebP or SVG, up to 5 MB.</span>
                                         </div>
 
                                         @if ($imageUpload || $selectedPreset || $image)
-                                            <button type="button"
-                                                    wire:click="removeImage"
-                                                    class="text-[11px] font-bold text-[#DF2600] hover:underline flex items-center gap-1">
-                                                Remove Photo
+                                            <button type="button" wire:click="removeImage"
+                                                    class="shrink-0 text-[11px] font-bold text-[#DF2600] hover:underline">
+                                                Remove photo
                                             </button>
                                         @endif
                                     </div>
 
-                                    <!-- Current Photo Preview -->
+                                    <!-- Current photo -->
                                     @if ($imageUpload)
-                                        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#007D49]/30">
-                                            <span class="text-xs font-bold text-[#007D49]">New upload selected</span>
+                                        <div class="flex items-center gap-3 p-2 rounded-xl bg-white border border-[#007D49]/30">
+                                            @if (method_exists($imageUpload, 'isPreviewable') && $imageUpload->isPreviewable())
+                                                <img src="{{ $imageUpload->temporaryUrl() }}" alt="New photo" class="w-12 h-12 rounded-lg object-cover border border-[#EEEEEE]">
+                                            @endif
+                                            <span class="text-xs font-bold text-[#007D49]">New photo selected. It is used when you save.</span>
                                         </div>
                                     @elseif ($selectedPreset || $image)
-                                        @php
-                                            $currentDisplayImg = $selectedPreset ?: $image;
-                                        @endphp
+                                        @php($currentDisplayImg = $selectedPreset ?: $image)
                                         <div class="flex items-center gap-3 p-2 rounded-xl bg-white border border-[#EEEEEE]">
                                             <img src="{{ asset($currentDisplayImg) }}" alt="Recipe" class="w-12 h-12 rounded-lg object-cover border border-[#EEEEEE]">
                                             <div class="flex-1 min-w-0">
-                                                <span class="text-xs font-bold text-[#111111] block">Selected Photo</span>
+                                                <span class="text-xs font-bold text-[#111111] block">Current photo</span>
                                                 <span class="text-[10px] text-[#686868] truncate block">{{ basename($currentDisplayImg) }}</span>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <p class="text-[11px] text-[#686868] italic">No photo yet.</p>
+                                    @endif
+
+                                    <!-- Upload -->
+                                    <div>
+                                        <label for="recipe-photo-upload" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#DEDEDE] text-xs font-bold text-[#111111] cursor-pointer hover:border-[#111111]">
+                                            {{ ($selectedPreset || $image || $imageUpload) ? 'Replace with a new upload' : 'Upload a photo' }}
+                                        </label>
+                                        <input id="recipe-photo-upload" type="file" wire:model="imageUpload" accept="image/jpeg,image/png,image/webp,image/svg+xml" class="sr-only">
+                                        <span wire:loading wire:target="imageUpload" class="ml-2 text-[11px] text-[#686868]">Uploading...</span>
+                                        @error('imageUpload') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                    </div>
+
+                                    @if (session('photo_error')) <p class="text-[11px] font-bold text-[#DF2600]">{{ session('photo_error') }}</p> @endif
+                                    @if (session('photo_success')) <p class="text-[11px] font-bold text-[#007D49]">{{ session('photo_success') }}</p> @endif
+
+                                    <!-- Your uploaded photos -->
+                                    @if (count($uploadedPhotos))
+                                        <div>
+                                            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#686868] mb-1.5">Your uploaded photos</span>
+                                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-40 overflow-y-auto p-1 bg-white rounded-xl border border-[#EEEEEE]">
+                                                @foreach ($uploadedPhotos as $photo)
+                                                    <div class="relative" wire:key="photo-{{ $photo['name'] }}">
+                                                        <button type="button" wire:click="selectUploaded('{{ $photo['path'] }}')" title="Use this photo"
+                                                                class="block w-full rounded-lg border-2 overflow-hidden {{ ($selectedPreset ?: $image) === $photo['path'] ? 'border-[#DF2600]' : 'border-transparent hover:border-[#DEDEDE]' }}">
+                                                            <img src="{{ asset($photo['path']) }}" alt="" class="aspect-square w-full object-cover">
+                                                        </button>
+                                                        <button type="button" wire:click="deleteUploaded('{{ $photo['path'] }}')"
+                                                                wire:confirm="Delete this photo from your library? This cannot be undone."
+                                                                title="{{ $photo['used_by'] ? 'Used by '.$photo['used_by'].' recipe(s). Give them another photo first.' : 'Delete photo' }}"
+                                                                @disabled($photo['used_by'] > 0)
+                                                                class="absolute top-1 right-1 size-5 rounded-full bg-black/70 text-white text-[11px] leading-none flex items-center justify-center hover:bg-[#DF2600] disabled:opacity-40 disabled:hover:bg-black/70">&times;</button>
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         </div>
                                     @endif
 
-                                    <!-- Preset Gallery -->
-                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-1 bg-white rounded-xl border border-[#EEEEEE]">
-                                        @foreach ($presets as $preset)
-                                            @php
-                                                $isSelected = ($selectedPreset === $preset['path']) || ($image === $preset['path'] && ! $selectedPreset);
-                                            @endphp
-                                            <button type="button"
-                                                    wire:click="selectPreset('{{ $preset['path'] }}')"
-                                                    class="p-1.5 rounded-xl border text-left flex items-center gap-2 {{ $isSelected ? 'border-[#DF2600] bg-[#FFF0EC]/50 ring-2 ring-[#DF2600]/30' : 'border-[#EEEEEE] hover:bg-[#FAFAFA]' }}">
-                                                <img src="{{ asset($preset['path']) }}" alt="{{ $preset['name'] }}" class="w-8 h-8 rounded-lg object-cover shrink-0">
-                                                <div class="min-w-0 flex-1">
-                                                    <span class="text-[11px] font-bold text-[#111111] truncate block">{{ $preset['name'] }}</span>
-                                                </div>
-                                            </button>
-                                        @endforeach
+                                    <!-- Ready-made pictures -->
+                                    <div>
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-[#686868] mb-1.5">Ready-made pictures</span>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-1 bg-white rounded-xl border border-[#EEEEEE]">
+                                            @foreach ($presets as $preset)
+                                                @php($isSelected = ($selectedPreset === $preset['path']) || ($image === $preset['path'] && ! $selectedPreset))
+                                                <button type="button" wire:click="selectPreset('{{ $preset['path'] }}')"
+                                                        class="p-1.5 rounded-xl border text-left flex items-center gap-2 {{ $isSelected ? 'border-[#DF2600] bg-[#FFF0EC]/50 ring-2 ring-[#DF2600]/30' : 'border-[#EEEEEE] hover:bg-[#FAFAFA]' }}">
+                                                    <img src="{{ asset($preset['path']) }}" alt="{{ $preset['name'] }}" class="w-8 h-8 rounded-lg object-cover shrink-0">
+                                                    <span class="text-[11px] font-bold text-[#111111] truncate block min-w-0 flex-1">{{ $preset['name'] }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
 
@@ -774,7 +830,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                     </svg>
 
-                                    @if ($ingredientSearchResults->isNotEmpty())
+                                    @if (strlen(trim($ingredientSearchQuery)) >= 2)
                                         <div class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EEEEEE] rounded-xl shadow-lg z-30 max-h-56 overflow-y-auto divide-y divide-[#EEEEEE]">
                                             @foreach ($ingredientSearchResults as $res)
                                                 <div class="p-2.5 hover:bg-[#FAFAFA] flex items-center justify-between gap-2">
@@ -790,6 +846,15 @@
                                                     </button>
                                                 </div>
                                             @endforeach
+                                            @if (! $ingredientSearchResults->contains(fn ($r) => mb_strtolower($r->name) === mb_strtolower(trim($ingredientSearchQuery))))
+                                                <div class="p-2.5 flex items-center justify-between gap-2 bg-[#FAFAFA]">
+                                                    <span class="text-[11px] text-[#686868]">{{ $ingredientSearchResults->isEmpty() ? 'No ingredient with that name yet.' : 'Not in the list?' }}</span>
+                                                    <button type="button" wire:click="createAndAddIngredient"
+                                                            class="px-2 py-1 rounded text-white text-[10px] font-extrabold bg-[#111111] hover:opacity-90 shrink-0">
+                                                        + Create &ldquo;{{ trim($ingredientSearchQuery) }}&rdquo; and add
+                                                    </button>
+                                                </div>
+                                            @endif
                                         </div>
                                     @endif
                                 </div>
@@ -806,8 +871,9 @@
                                                     <h6 class="text-xs font-extrabold text-[#111111] truncate">{{ $ri['name'] }}</h6>
                                                     @if ($ri['is_pantry_staple'])
                                                         <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#EEEEEE] text-[#686868]">Pantry</span>
-                                                    @elseif (! $ri['has_options'])
-                                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#FFF0EC] text-[#DF2600] font-bold">No shelf link</span>
+                                                    @elseif (! in_array($ri['ingredient_id'], $linkedIngredientIds, true))
+                                                        <button type="button" wire:click="openManageOptions({{ $ri['ingredient_id'] }})" title="Link store products so customers can buy this ingredient"
+                                                                class="text-[9px] px-1.5 py-0.5 rounded bg-[#FFF0EC] text-[#DF2600] font-bold hover:underline">No shelf link: link products</button>
                                                     @endif
                                                 </div>
 
@@ -858,11 +924,22 @@
                                 Cancel
                             </button>
 
-                            <button type="submit"
-                                    style="background-color: #DF2600;"
-                                    class="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold hover:opacity-90 shadow-xs">
-                                {{ $editingRecipeId ? 'Save Recipe' : 'Create Recipe' }}
-                            </button>
+                            <div class="flex items-center gap-2">
+                                <span class="hidden sm:inline text-[11px] text-[#686868]">
+                                    {{ $status === 'approved' ? 'Live on the website. Saving updates it straight away.' : 'Draft: not on the website until published.' }}
+                                </span>
+                                <button type="submit"
+                                        class="px-4 py-2.5 rounded-xl border border-[#DF2600] bg-white text-[#DF2600] text-xs font-extrabold hover:bg-[#FFF0EC]">
+                                    {{ $editingRecipeId ? 'Save' : 'Create draft' }}
+                                </button>
+                                @if ($status !== 'approved')
+                                    <button type="button" wire:click="saveAndPublish"
+                                            style="background-color: #DF2600;"
+                                            class="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold hover:opacity-90 shadow-xs">
+                                        Save &amp; publish
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     </form>
                 </div>

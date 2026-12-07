@@ -1,7 +1,7 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-12">
     <!-- Breadcrumb -->
     <nav class="flex items-center gap-2 text-xs text-[#686868]">
-        <a href="{{ route('home') }}" class="hover:text-[#111111]">Home</a>
+        <a href="{{ route('home') }}" class="hover:text-[#111111]">{{ __('Home') }}</a>
         <span>/</span>
         <a href="{{ route('kitchen.index') }}" class="hover:text-[#111111]">Kitchen &amp; Recipes</a>
         <span>/</span>
@@ -41,7 +41,8 @@
 
     <!-- Interactive Pantry Builder Card -->
     <div class="p-6 sm:p-8 rounded-3xl bg-white border border-[#EEEEEE] shadow-xs space-y-6">
-        <!-- Quick Common Staples Toggles -->
+        <!-- Quick picks: the ingredients our published recipes use most -->
+        @if (count($quickPantry))
         <div class="space-y-2">
             <span class="text-xs font-bold uppercase tracking-wider text-[#686868] block">
                 Quick Select Common Kitchen Ingredients
@@ -66,6 +67,7 @@
                 @endforeach
             </div>
         </div>
+        @endif
 
         <!-- Search Bar for Additional Ingredients -->
         <div class="relative">
@@ -81,6 +83,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
+
+            @if ($searchResults->isEmpty() && strlen(trim($search)) >= 2)
+                <p class="mt-2 text-xs text-[#686868]" role="status">No ingredient called &ldquo;{{ trim($search) }}&rdquo; yet. Try another name, like the one on the packet.</p>
+            @endif
 
             @if ($searchResults->isNotEmpty())
                 <div class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EEEEEE] rounded-2xl shadow-xl z-30 max-h-56 overflow-y-auto divide-y divide-[#EEEEEE]">
@@ -268,6 +274,11 @@
             <div class="p-12 text-center bg-white rounded-3xl border border-[#EEEEEE] space-y-2">
                 <h3 class="text-base font-extrabold text-[#111111]">No matching recipes found</h3>
                 <p class="text-xs text-[#686868]">Try selecting common ingredients like Rice, Palm Oil, or Beef above to find recipes.</p>
+            </div>
+        @elseif (! $hasRecipes)
+            <div class="p-12 text-center bg-white rounded-3xl border border-dashed border-[#EEEEEE] space-y-2">
+                <h3 class="text-base font-extrabold text-[#111111]">Our recipes are being added</h3>
+                <p class="text-xs text-[#686868]">There are no recipes to match yet. Check back soon, or <a href="{{ route('shop') }}" class="underline font-bold text-[#111111]">shop the store</a>.</p>
             </div>
         @else
             <div class="p-12 text-center bg-white rounded-3xl border border-dashed border-[#EEEEEE] space-y-2">

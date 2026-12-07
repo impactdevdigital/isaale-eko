@@ -1,7 +1,7 @@
 <div class="page-container pt-6 pb-20 md:pt-10">
-    <nav aria-label="Breadcrumb" class="text-[11px] leading-[14px] font-semibold text-body-muted">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="text-[11px] leading-[14px] font-semibold text-body-muted">
         <ol class="flex flex-wrap items-center gap-1.5">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true">/</li>
             <li><a href="{{ route('kitchen.index') }}" class="hover:text-ink">Kitchen &amp; Recipes</a></li>
             <li aria-hidden="true">/</li>
@@ -124,9 +124,15 @@
             </div>
         @else
             <div class="rounded-sm bg-grayscale-0 px-6 py-12 text-center">
-                <p class="text-[16px] font-bold">No meals match these choices right now</p>
-                <p class="mt-1 text-body-sm text-body-muted">Try another cuisine, or browse all our recipes.</p>
-                <a href="{{ route('kitchen.index') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Browse recipes</a>
+                @if ($hasRecipes)
+                    <p class="text-[16px] font-bold">No meals match these choices right now</p>
+                    <p class="mt-1 text-body-sm text-body-muted">Try another cuisine, or browse all our recipes.</p>
+                    <a href="{{ route('kitchen.index') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Browse recipes</a>
+                @else
+                    <p class="text-[16px] font-bold">Our recipes are being added</p>
+                    <p class="mt-1 text-body-sm text-body-muted">There are no meals to price yet. Check back soon, or shop the store.</p>
+                    <a href="{{ route('shop') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Shop the store</a>
+                @endif
             </div>
         @endif
 

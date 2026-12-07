@@ -8,7 +8,7 @@
                 <x-store.icon name="shopping-bag" class="mx-auto size-8 text-grayscale-50" />
                 <p class="mt-3 text-[16px] font-bold">No saved baskets yet</p>
                 <p class="mt-1 text-body-sm text-body-muted">Fill your basket, then choose “Save this basket” to keep it here.</p>
-                <a href="{{ route('shop') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Start shopping</a>
+                <a href="{{ route('shop') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">{{ __('Start shopping') }}</a>
             </div>
         @else
             <ul class="mt-8 grid gap-4 md:grid-cols-2">

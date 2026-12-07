@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Store\Kitchen;
 
+use App\Models\Recipe;
 use App\Services\Baskets\BudgetBuilder;
 use App\Support\Cart;
 use Livewire\Attributes\Layout;
@@ -98,6 +99,7 @@ class CookOnABudget extends Component
             'plan' => $engine->meals($budget, $this->people, $this->cuisine ?: null, $this->diet ?: null),
             'cuisines' => config('kitchen.cuisines', []),
             'diets' => $engine->dietTags(),
+            'hasRecipes' => Recipe::approved()->exists(),
         ]);
     }
 }

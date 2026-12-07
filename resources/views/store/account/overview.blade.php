@@ -88,7 +88,7 @@
                     <div class="rounded-sm bg-grayscale-0 px-6 py-10 text-center">
                         <p class="text-[16px] font-bold">No orders yet</p>
                         <p class="mt-1 text-body-sm text-body-muted">When you place an order, you can track it here.</p>
-                        <a href="{{ route('shop') }}" class="mt-4 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Start shopping</a>
+                        <a href="{{ route('shop') }}" class="mt-4 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">{{ __('Start shopping') }}</a>
                     </div>
                 @endforelse
             </div>

@@ -105,20 +105,18 @@ class CookWithWhatIHave extends Component
             ? $matcher->match($this->pantryIngredientIds, $this->people, 0.25)
             : collect();
 
-        $quickPantry = [
-            'parboiled-rice' => 'Parboiled Rice',
-            'palm-oil' => 'Red Palm Oil',
-            'cooking-oil' => 'Cooking Oil',
-            'tomato-paste' => 'Tomato Paste',
-            'scotch-bonnet' => 'Scotch Bonnet',
-            'egusi' => 'Ground Egusi',
-            'fresh-beef' => 'Fresh Beef',
-            'crayfish' => 'Dried Crayfish',
-            'stockfish' => 'Dried Stockfish',
-            'zobo-leaves' => 'Zobo Leaves',
-            'ginger' => 'Ginger',
-            'seasoning-cubes' => 'Seasoning Cubes',
-        ];
+        // One-tap picks: the ingredients the published recipes use most, so every
+        // chip is real and every pick can find a dish. Not a fixed list of slugs.
+        $quickPantry = Ingredient::where('status', 'active')
+            ->where('is_pantry_staple', false)
+            ->whereHas('recipeIngredients', fn ($q) => $q->whereHas('recipe', fn ($r) => $r->approved()))
+            ->withCount(['recipeIngredients as recipe_uses' => fn ($q) => $q->whereHas('recipe', fn ($r) => $r->approved())])
+            ->orderByDesc('recipe_uses')
+            ->orderBy('name')
+            ->limit(12)
+            ->get()
+            ->pluck('name', 'slug')
+            ->all();
 
         return view('livewire.store.kitchen.cook-with-what-i-have', [
             'searchResults' => $searchResults,
@@ -126,6 +124,7 @@ class CookWithWhatIHave extends Component
             'matches' => $matches,
             'quickPantry' => $quickPantry,
             'cuisines' => config('kitchen.cuisines', []),
+            'hasRecipes' => Recipe::approved()->exists(),
         ]);
     }
 }

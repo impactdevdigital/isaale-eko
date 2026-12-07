@@ -7,7 +7,7 @@
 
 <x-layouts::store :title="__('About Ìsàlèè Èkó')">
     <div class="page-container py-8 md:py-12">
-        <nav aria-label="Breadcrumb" class="mb-6">
+        <nav aria-label="{{ __('Breadcrumb') }}" class="mb-6">
             <ol class="flex items-center gap-2 text-body-xs text-body-muted">
                 <li><a href="{{ route('home') }}" class="transition-colors hover:text-ink">{{ __('Home') }}</a></li>
                 <li aria-hidden="true">/</li>
@@ -99,7 +99,7 @@
             <div class="max-w-[600px]">
                 <h2 id="about-going" class="{{ $heading }}">Where We’re Going</h2>
                 <div class="{{ $prose }}">
-                    <p>Our vision is to become a trusted destination for African and Caribbean groceries in Atlantic Canada and beyond. As we grow, we hope to support the wider African and Caribbean food community through accessible products and, in time, wholesale opportunities.</p>
+                    <p>Our vision is to become a trusted destination for African and Caribbean groceries in Atlantic Canada and beyond. As we grow, we hope to support the wider African and Caribbean food community through accessible products.</p>
                     <p>We see Ìsàlèè Èkó growing into more than a place to shop: a welcoming space for the African diaspora where food, culture, discovery and community come together. A place where people can share what they love, discover what others enjoy and feel a little more connected, even when home is thousands of miles away.</p>
                     <p>We’re working towards that one customer, one product and one shopping experience at a time.</p>
                 </div>

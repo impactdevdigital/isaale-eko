@@ -8,7 +8,7 @@ FROM serversideup/php:8.4-fpm-nginx AS base
 
 USER root
 # intl: money formatting (Number::currency). pdo_pgsql, opcache and zip ship with the image.
-RUN install-php-extensions intl
+RUN install-php-extensions intl gd
 USER www-data
 
 WORKDIR /var/www/html

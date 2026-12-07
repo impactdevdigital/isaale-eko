@@ -16,6 +16,7 @@ class StoreNavigation
     public static function links(): array
     {
         return [
+            ['label' => __('Home'), 'url' => route('home')],
             ['label' => __('Shop'), 'menu' => 'shop'],
             ['label' => __('Kitchen & Recipes'), 'url' => route('kitchen.index')],
             ['label' => __('Discover'), 'menu' => 'discover'],
@@ -42,7 +43,6 @@ class StoreNavigation
                     __('Country') => route('home').'#shop-by-country',
                     __('New arrivals') => route('shop', ['sort' => 'new']),
                     __('Best sellers') => route('shop', ['sort' => 'bestsellers']),
-                    __('Wholesale') => '#',
                 ],
                 'eyebrow' => __('Start with what you need'),
                 'title' => __('Shop Categories'),
@@ -73,7 +73,7 @@ class StoreNavigation
                 'title' => __('Cook Something Good'),
                 'link' => __('View all recipes'),
                 'url' => route('kitchen.index'),
-                'recipes' => (Recipe::where('status', Recipe::STATUS_APPROVED)->exists() ? Recipe::approved() : Recipe::query())
+                'recipes' => Recipe::approved()
                     ->with('country')
                     ->orderBy('sort_order')
                     ->take(4)
@@ -87,12 +87,23 @@ class StoreNavigation
                     ->all(),
             ],
             'help' => [
-                'sidebar' => [__('Ask Asha') => '#', __('Delivery & pickup') => '#', __('FAQ') => '#', __('Report a problem') => route('help'), __('Contact us') => route('help')],
+                // A null link is shown but not clickable (Asha is not live yet).
+                'sidebar' => [
+                    __('Delivery & pickup') => route('delivery'),
+                    __('FAQs') => route('faqs'),
+                    __('Report a problem') => route('help'),
+                    __('Contact us') => route('help'),
+                    __('Ask Asha') => null,
+                ],
                 'eyebrow' => __('Here to help'),
-                'title' => __('Ask Asha Anything'),
-                'link' => __('Talk to Asha'),
-                'url' => '#',
-                'body' => __('Get practical answers about ingredients, recipes, delivery and your order. Asha stays with you wherever you browse.'),
+                'title' => __('How can we help?'),
+                'link' => __('Help & Contact'),
+                'url' => route('help'),
+                'body' => __('Find answers about delivery, pickup and orders, or contact the team if you need a hand.'),
+                'soon' => [
+                    'label' => __('Talk to Asha'),
+                    'note' => __('Our grocery assistant is on her way.'),
+                ],
             ],
         ];
     }

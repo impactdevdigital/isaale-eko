@@ -21,6 +21,9 @@
     }
 }" x-init="new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', $el.offsetHeight + 'px')).observe($el)"
    @keydown.escape.window="clearTimeout(timeout); menu = null" @click.outside="clearTimeout(timeout); menu = null" class="sticky top-0 z-30 bg-surface shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+    {{-- Rotating announcement bar (loyalty programme first), edited in Admin > Store Controls --}}
+    <x-store.announcement-bar />
+
     {{-- Utility bar --}}
     <div class="bg-ink text-caption">
         <div class="page-container flex h-8 items-center justify-between">
@@ -99,7 +102,7 @@
                 class="flex h-12 border-t border-grayscale-30"
             >
                 <button type="button" @click="$refs.track.scrollBy({ left: -200, behavior: 'smooth' })" :disabled="! canLeft"
-                        class="flex w-[33px] shrink-0 items-center justify-center border-r border-grayscale-30 disabled:text-grayscale-50" aria-label="Scroll navigation left">
+                        class="flex w-[33px] shrink-0 items-center justify-center border-r border-grayscale-30 disabled:text-grayscale-50" aria-label="{{ __('Scroll navigation left') }}">
                     <x-store.icon name="arrow-left" />
                 </button>
 
@@ -128,7 +131,7 @@
                 </nav>
 
                 <button type="button" @click="$refs.track.scrollBy({ left: 200, behavior: 'smooth' })" :disabled="! canRight"
-                        class="flex w-[33px] shrink-0 items-center justify-center border-l border-grayscale-30 disabled:text-grayscale-50" aria-label="Scroll navigation right">
+                        class="flex w-[33px] shrink-0 items-center justify-center border-l border-grayscale-30 disabled:text-grayscale-50" aria-label="{{ __('Scroll navigation right') }}">
                     <x-store.icon name="chevron-right" />
                 </button>
             </div>

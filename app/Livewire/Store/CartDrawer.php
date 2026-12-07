@@ -3,6 +3,7 @@
 namespace App\Livewire\Store;
 
 use App\Livewire\Store\Concerns\BuildsBasketToBudget;
+use App\Livewire\Store\Concerns\SavesToWishlist;
 use App\Services\Baskets\BudgetBuilder;
 use App\Support\Cart;
 use Livewire\Attributes\On;
@@ -10,7 +11,7 @@ use Livewire\Component;
 
 class CartDrawer extends Component
 {
-    use BuildsBasketToBudget;
+    use BuildsBasketToBudget, SavesToWishlist;
 
     #[On('cart-add')]
     public function add(int $variation, int $quantity = 1): void
@@ -84,6 +85,7 @@ class CartDrawer extends Component
 
         return view('livewire.store.cart-drawer', [
             'lines' => $lines,
+            'wishlisted' => $this->wishlistedProductIds(),
             'subtotal' => $cart->subtotalCents($lines),
             'canCheckout' => $cart->checkoutLines($lines)->isNotEmpty(),
             'budget' => app(BudgetBuilder::class)->status(),

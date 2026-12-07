@@ -140,6 +140,18 @@ class Product extends Model
     }
 
     /**
+     * Still in stock, but at or below the low stock threshold (Store Controls > Stock & Tags).
+     */
+    public function scopeLowStock(Builder $query): Builder
+    {
+        $threshold = (int) Setting::get('low_stock_threshold', 5);
+
+        return $query->whereHas('defaultVariation', fn (Builder $query) => $query
+            ->where('stock_quantity', '>', 0)
+            ->where('stock_quantity', '<=', $threshold));
+    }
+
+    /**
      * Products carrying the purple tag: trending or a custom label like "Popular".
      */
     public function scopeTrending(Builder $query): Builder

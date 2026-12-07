@@ -324,3 +324,141 @@ test('staff can save explanatory description content on a recipe', function () {
     expect($recipe->fresh()->description)->toBe('Updated rich cultural description with preparation details and serving suggestions.');
 });
 
+
+// ---- Client feedback (December): linking ingredients, publishing, countries, photos ----
+
+test('a new ingredient can be created and linked from inside the recipe form', function () {
+    $component = Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->set('name', 'Pepper Soup')
+        ->set('ingredientSearchQuery', 'Goat Meat')
+        ->assertSee('No ingredient with that name yet.')
+        ->call('createAndAddIngredient')
+        ->assertSet('ingredientSearchQuery', '');
+
+    expect($component->get('recipeIngredients'))->toHaveCount(1)
+        ->and($component->get('recipeIngredients.0.name'))->toBe('Goat Meat');
+
+    $component->call('save')->assertHasNoErrors();
+
+    $recipe = Recipe::where('name', 'Pepper Soup')->firstOrFail();
+    expect($recipe->ingredients()->count())->toBe(1)
+        ->and(\App\Models\Ingredient::where('name', 'Goat Meat')->exists())->toBeTrue();
+});
+
+test('renaming a recipe in the admin changes the title shoppers see', function () {
+    $recipe = Recipe::create(['name' => 'Old Name', 'title' => 'Old Name', 'slug' => 'old-name', 'status' => 'approved', 'cuisine' => 'nigerian']);
+
+    Livewire::test(RecipesManager::class)
+        ->call('editRecipe', $recipe->id)
+        ->set('name', 'Brand New Name')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($recipe->fresh()->title)->toBe('Brand New Name')
+        ->and($recipe->fresh()->status)->toBe('approved');
+
+    $this->get('/kitchen')->assertSee('Brand New Name')->assertDontSee('Old Name');
+});
+
+test('save and publish puts a ready recipe on the website, and unpublish takes it off', function () {
+    $ingredient = \App\Models\Ingredient::create(['name' => 'Salt', 'slug' => 'salt', 'status' => 'active', 'is_pantry_staple' => true]);
+
+    $component = Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->set('name', 'Plain Rice')
+        ->set('cuisine', 'nigerian')
+        ->set('steps', '1. Boil. 2. Serve.')
+        ->call('addIngredientToRecipe', $ingredient->id)
+        ->call('saveAndPublish');
+
+    $recipe = Recipe::where('name', 'Plain Rice')->firstOrFail();
+    expect($recipe->status)->toBe('approved');
+    $this->get('/kitchen')->assertSee('Plain Rice');
+
+    $component->call('unpublishRecipe', $recipe->id);
+    expect($recipe->fresh()->status)->toBe('draft');
+    $this->get('/kitchen')->assertDontSee('Plain Rice');
+});
+
+test('save and publish keeps a recipe as a draft and says why when it is not ready', function () {
+    Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->set('name', 'Empty Dish')
+        ->call('saveAndPublish')
+        ->assertSee('Saved as a draft, not live yet')
+        ->assertSee('no steps');
+
+    expect(Recipe::where('name', 'Empty Dish')->first()->status)->toBe('draft');
+});
+
+test('the origin country list offers every country, and a wider African and Caribbean list', function () {
+    foreach (['Nigeria' => 'NG', 'Ghana' => 'GH', 'Cameroon' => 'CM', 'Jamaica' => 'JM', 'Sudan' => 'SD'] as $name => $code) {
+        testCountry($name, $code);
+    }
+    // Not listed in the shop, but still a valid origin for a recipe.
+    Country::create(['name' => 'Trinidad and Tobago', 'slug' => 'trinidad-and-tobago', 'code' => 'TT', 'is_listed' => false]);
+
+    Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->assertSee('Nigeria')->assertSee('Ghana')->assertSee('Cameroon')->assertSee('Jamaica')->assertSee('Sudan')
+        ->assertSee('Trinidad and Tobago')
+        ->assertSee('Another African or Caribbean country...')
+        ->set('name', 'Injera')
+        ->set('country_id', 'other')
+        ->set('otherCountry', 'Ethiopia')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $ethiopia = Country::where('slug', 'ethiopia')->first();
+    expect($ethiopia)->not->toBeNull()
+        ->and($ethiopia->is_listed)->toBeFalse()
+        ->and(Recipe::where('name', 'Injera')->first()->country_id)->toBe($ethiopia->id);
+});
+
+test('choosing "another country" without picking one is refused', function () {
+    Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->set('name', 'Mystery')
+        ->set('country_id', 'other')
+        ->call('save')
+        ->assertHasErrors('otherCountry');
+
+    expect(Recipe::where('name', 'Mystery')->exists())->toBeFalse();
+});
+
+test('staff can upload a recipe photo, reuse it, replace it and delete it', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $jpeg = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+
+    $component = Livewire::test(RecipesManager::class)
+        ->call('createRecipe')
+        ->set('name', 'Photo Dish')
+        ->set('imageUpload', \Illuminate\Http\UploadedFile::fake()->createWithContent('one.jpg', $jpeg))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $recipe = Recipe::where('name', 'Photo Dish')->firstOrFail();
+    expect($recipe->image)->toStartWith('storage/recipes/uploads/');
+    $first = $recipe->image;
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists(substr($first, 8));
+
+    // The photo is listed in the library, and cannot be deleted while a recipe uses it.
+    $component->call('editRecipe', $recipe->id)->assertSee('Your uploaded photos');
+    $component->call('deleteUploaded', $first);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists(substr($first, 8));
+
+    // Replace with a second upload.
+    $component->set('imageUpload', \Illuminate\Http\UploadedFile::fake()->createWithContent('two.jpg', $jpeg))->call('save')->assertHasNoErrors();
+    $second = $recipe->fresh()->image;
+    expect($second)->not->toBe($first);
+
+    // The first is now unused, so it can be deleted.
+    $component->call('editRecipe', $recipe->id)->call('deleteUploaded', $first);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing(substr($first, 8));
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists(substr($second, 8));
+
+    // Removing the photo from the recipe clears it.
+    $component->call('editRecipe', $recipe->id)->call('removeImage')->call('save');
+    expect($recipe->fresh()->image)->toBeNull();
+});

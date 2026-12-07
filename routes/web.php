@@ -3,6 +3,8 @@
 use App\Http\Controllers\Store\AboutController;
 use App\Http\Controllers\Store\AccountController;
 use App\Http\Controllers\Store\HomeController;
+use App\Http\Controllers\Store\InfoPageController;
+use App\Http\Controllers\Store\ThumbController;
 use App\Http\Controllers\Store\LanguageController;
 use App\Http\Controllers\Store\OrderController;
 use App\Http\Controllers\Store\SessionController;
@@ -77,7 +79,7 @@ Route::get('/kitchen', KitchenHome::class)->name('kitchen.index');
 Route::get('/recipes', KitchenHome::class)->name('recipes.index');
 Route::get('/kitchen/cook-with-what-i-have', CookWithWhatIHave::class)->name('kitchen.pantry');
 Route::get('/kitchen/cook-on-a-budget', CookOnABudget::class)->name('kitchen.budget');
-Route::get('/kitchen/cuisine/{cuisine}', KitchenHome::class)->name('kitchen.cuisine');
+Route::get('/kitchen/country/{country}', KitchenHome::class)->name('kitchen.country');
 Route::get('/kitchen/{recipe:slug}', RecipeDetail::class)->name('kitchen.recipe');
 Route::get('/recipes/{recipe:slug}', RecipeDetail::class)->name('recipes.show');
 
@@ -93,6 +95,9 @@ Route::get('/community', CommunityHub::class)->name('community');
 // Help & Contact: "Report a problem" opens an Issues Desk case
 Route::get('/help', HelpCentre::class)->name('help');
 Route::redirect('/contact', '/help');
+Route::get('/delivery-and-pickup', [InfoPageController::class, 'delivery'])->name('delivery');
+Route::get('/faqs', [InfoPageController::class, 'faqs'])->name('faqs');
+Route::get('/thumb', ThumbController::class)->name('thumb');
 Route::get('/about', AboutController::class)->name('about');
 
 // Policy Pages

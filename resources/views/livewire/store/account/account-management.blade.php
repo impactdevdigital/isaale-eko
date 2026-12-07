@@ -24,11 +24,11 @@
             </div>
             <dl class="grid gap-4 px-6 py-6 sm:grid-cols-2">
                 <div>
-                    <dt class="text-[11px] font-medium uppercase tracking-[0.3px] text-grayscale-80">First name</dt>
+                    <dt class="text-[11px] font-medium uppercase tracking-[0.3px] text-grayscale-80">{{ __('First name') }}</dt>
                     <dd class="mt-1.5 text-[16px]">{{ $name->before(' ') }}</dd>
                 </div>
                 <div>
-                    <dt class="text-[11px] font-medium uppercase tracking-[0.3px] text-grayscale-80">Last name</dt>
+                    <dt class="text-[11px] font-medium uppercase tracking-[0.3px] text-grayscale-80">{{ __('Last name') }}</dt>
                     <dd class="mt-1.5 text-[16px]">{{ $name->contains(' ') ? $name->after(' ') : '—' }}</dd>
                 </div>
             </dl>

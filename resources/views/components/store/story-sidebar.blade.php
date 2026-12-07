@@ -44,19 +44,19 @@
             <form wire:submit="subscribe" class="mt-6 flex flex-col gap-3" novalidate>
                 <div>
                     <label for="stories-inbox-name" class="sr-only">Full name</label>
-                    <input id="stories-inbox-name" type="text" wire:model="subscribeName" autocomplete="name" placeholder="Full Name"
+                    <input id="stories-inbox-name" type="text" wire:model="subscribeName" autocomplete="name" placeholder="{{ __('Full Name') }}"
                            class="h-[42px] w-full rounded-full border border-[#DEDEDE] bg-surface px-4 text-[14px] leading-5 text-ink placeholder:text-ink focus:border-ink focus:outline-none">
                     @error('subscribeName') <p class="mt-1 px-4 text-body-xs text-price-40">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="stories-inbox-email" class="sr-only">Email address</label>
-                    <input id="stories-inbox-email" type="email" wire:model="subscribeEmail" autocomplete="email" placeholder="Your email address"
+                    <label for="stories-inbox-email" class="sr-only">{{ __('Email address') }}</label>
+                    <input id="stories-inbox-email" type="email" wire:model="subscribeEmail" autocomplete="email" placeholder="{{ __('Your email address') }}"
                            class="h-[42px] w-full rounded-full border border-[#DEDEDE] bg-surface px-4 text-[14px] leading-5 text-ink placeholder:text-ink focus:border-ink focus:outline-none">
                     @error('subscribeEmail') <p class="mt-1 px-4 text-body-xs text-price-40">{{ $message }}</p> @enderror
                 </div>
                 <button type="submit" wire:loading.attr="disabled" wire:target="subscribe"
                         class="mt-3 h-[42px] rounded-full bg-ink text-[14px] leading-[18px] font-extrabold text-white transition-colors hover:bg-grayscale-90 disabled:opacity-60">
-                    Join
+                    {{ __('Join') }}
                 </button>
             </form>
         @endif

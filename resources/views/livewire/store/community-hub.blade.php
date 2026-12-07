@@ -10,9 +10,9 @@
 @endphp
 
 <div class="page-container pt-6 pb-10 md:pt-8">
-    <nav aria-label="Breadcrumb">
+    <nav aria-label="{{ __('Breadcrumb') }}">
         <ol class="flex items-center gap-1.5 text-[11px] leading-[14px] font-extrabold text-body-muted">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true" class="text-[10px] font-bold">/</li>
             <li class="text-ink" aria-current="page">Community</li>
         </ol>
@@ -39,22 +39,22 @@
                     <form wire:submit="subscribe" class="flex flex-col gap-3" novalidate>
                         <div class="grid gap-3 sm:grid-cols-2">
                             <div>
-                                <label for="community-first-name" class="sr-only">First name</label>
-                                <input id="community-first-name" type="text" wire:model="firstName" autocomplete="given-name" placeholder="First name"
+                                <label for="community-first-name" class="sr-only">{{ __('First name') }}</label>
+                                <input id="community-first-name" type="text" wire:model="firstName" autocomplete="given-name" placeholder="{{ __('First name') }}"
                                        class="h-[42px] w-full rounded-lg border border-[#DEDEDE] bg-surface px-4 text-[16px] leading-[26px] font-medium text-ink placeholder:text-body-muted focus:border-ink focus:outline-none">
                                 @error('firstName') <p class="mt-1 text-body-xs text-price-40">{{ $message }}</p> @enderror
                             </div>
                             <div>
-                                <label for="community-last-name" class="sr-only">Last name</label>
-                                <input id="community-last-name" type="text" wire:model="lastName" autocomplete="family-name" placeholder="Last name"
+                                <label for="community-last-name" class="sr-only">{{ __('Last name') }}</label>
+                                <input id="community-last-name" type="text" wire:model="lastName" autocomplete="family-name" placeholder="{{ __('Last name') }}"
                                        class="h-[42px] w-full rounded-lg border border-[#DEDEDE] bg-surface px-4 text-[16px] leading-[26px] font-medium text-ink placeholder:text-body-muted focus:border-ink focus:outline-none">
                                 @error('lastName') <p class="mt-1 text-body-xs text-price-40">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div class="flex flex-col gap-3 sm:flex-row">
                         <div class="flex-1">
-                            <label for="community-email" class="sr-only">Email address</label>
-                            <input id="community-email" type="email" wire:model="email" autocomplete="email" placeholder="Your email address"
+                            <label for="community-email" class="sr-only">{{ __('Email address') }}</label>
+                            <input id="community-email" type="email" wire:model="email" autocomplete="email" placeholder="{{ __('Your email address') }}"
                                    class="h-[42px] w-full rounded-lg border border-[#DEDEDE] bg-surface px-4 text-[16px] leading-[26px] font-medium text-ink placeholder:text-body-muted focus:border-ink focus:outline-none">
                             @error('email') <p class="mt-1 text-body-xs text-price-40">{{ $message }}</p> @enderror
                         </div>

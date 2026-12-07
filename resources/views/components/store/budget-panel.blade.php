@@ -25,9 +25,9 @@
                 <x-store.icon name="shopping-bag" @class(['size-4' => $drawer, 'size-5' => ! $drawer]) />
             </span>
             <div>
-                <h2 id="{{ $id }}-title" @class(['font-extrabold', 'text-[15px] leading-5' => $drawer, 'text-[18px] leading-6 md:text-[20px]' => ! $drawer])>Build My Basket</h2>
+                <h2 id="{{ $id }}-title" @class(['font-extrabold', 'text-[15px] leading-5' => $drawer, 'text-[18px] leading-6 md:text-[20px]' => ! $drawer])>{{ __('Build My Basket') }}</h2>
                 @unless ($drawer && $budget)
-                    <p class="text-body-xs text-body-muted">Set a budget. We’ll show what’s left as you shop.</p>
+                    <p class="text-body-xs text-body-muted">{{ __('Set a budget. We’ll show what’s left as you shop.') }}</p>
                 @endunless
             </div>
         </div>
@@ -41,17 +41,17 @@
 
     <form wire:submit="setBudget" x-show="editing" @if ($budget) x-cloak @endif class="mt-3 flex items-start gap-2">
         <div class="flex-1">
-            <label for="{{ $id }}-input" class="sr-only">Budget in dollars</label>
+            <label for="{{ $id }}-input" class="sr-only">{{ __('Budget in dollars') }}</label>
             <div class="relative">
                 <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[14px] font-bold">$</span>
-                <input id="{{ $id }}-input" x-ref="input" type="text" inputmode="decimal" wire:model="budgetInput" placeholder="e.g. 50"
+                <input id="{{ $id }}-input" x-ref="input" type="text" inputmode="decimal" wire:model="budgetInput" placeholder="{{ __('e.g. 50') }}"
                        @class(['w-full rounded-full border bg-surface pr-4 pl-8 text-[14px] font-bold focus:border-ink focus:outline-none', 'h-10' => $drawer, 'h-11' => ! $drawer, 'border-price-40' => $errors->has('budgetInput'), 'border-grayscale-40' => ! $errors->has('budgetInput')])>
             </div>
             @error('budgetInput')
                 <p class="mt-1 text-body-xs text-price-40">{{ $message }}</p>
             @enderror
         </div>
-        <button type="submit" @class(['shrink-0 rounded-full bg-ink px-5 text-[14px] font-bold text-white', 'h-10' => $drawer, 'h-11' => ! $drawer])>{{ $budget ? 'Update' : 'Set budget' }}</button>
+        <button type="submit" @class(['shrink-0 rounded-full bg-ink px-5 text-[14px] font-bold text-white', 'h-10' => $drawer, 'h-11' => ! $drawer])>{{ $budget ? __('Update') : __('Set budget') }}</button>
     </form>
 
     @if ($budget)

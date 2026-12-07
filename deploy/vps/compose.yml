@@ -31,6 +31,12 @@ services:
       DB_PORT: "5432"
       LOG_CHANNEL: stderr
       AUTORUN_ENABLED: "true"
+    # Slow-request log for the freeze investigation (needs ptrace to read the stack).
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+      - storage:/var/www/html/storage/app
+      - ./php-fpm-slowlog.conf:/usr/local/etc/php-fpm.d/zz-slowlog.conf:ro
     depends_on:
       db:
         condition: service_healthy

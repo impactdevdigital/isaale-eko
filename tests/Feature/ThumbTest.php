@@ -41,3 +41,7 @@ test('the shop listing uses the small photos', function () {
 
     $this->get('/shop')->assertOk()->assertSee('/thumb?w=480', false);
 });
+
+test('SVG placeholders are linked directly, not resized', function () {
+    expect(Thumb::url('images/store/no-image.svg', 480))->toBe(asset('images/store/no-image.svg'));
+});

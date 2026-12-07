@@ -720,6 +720,17 @@
                                 @error('name') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
+                            <!-- French name -->
+                            <div>
+                                <label class="block text-xs font-bold text-[#111111] mb-1">French Name</label>
+                                <input type="text"
+                                       wire:model="name_fr"
+                                       placeholder="e.g. Farines et pâtisserie"
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20 focus:border-[#DF2600]">
+                                <p class="text-[10px] text-[#686868] mt-1">Shown when a shopper switches the site to French. Leave empty to show the English name.</p>
+                                @error('name_fr') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
                             <!-- Parent Category -->
                             <div>
                                 <label class="block text-xs font-bold text-[#111111] mb-1">Parent Category (Department)</label>

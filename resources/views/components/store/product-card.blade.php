@@ -17,7 +17,7 @@
         'aspect-[5/4] md:aspect-[7/8]' => ! $compact,
     ])>
         <a href="{{ route('product', $product) }}" wire:navigate tabindex="-1" aria-hidden="true" class="block size-full">
-            <img src="{{ asset($product->image) }}" alt="" loading="lazy"
+            <img src="{{ \App\Support\Thumb::url($product->image, 480) }}" alt="" loading="lazy"
                  @class(['size-full object-cover', 'opacity-40' => ! $inStock])>
         </a>
 

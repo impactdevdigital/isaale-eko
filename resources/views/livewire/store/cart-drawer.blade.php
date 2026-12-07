@@ -39,7 +39,7 @@
                             @endif
                         </button>
 
-                        <img src="{{ asset($product->image) }}" alt="" class="size-[72px] shrink-0 rounded-sm object-cover">
+                        <img src="{{ \App\Support\Thumb::url($product->image, 160) }}" alt="" class="size-[72px] shrink-0 rounded-sm object-cover">
 
                         <div class="flex min-w-0 flex-1 items-end justify-between gap-2">
                             <div class="flex min-w-0 flex-col gap-1">
@@ -72,9 +72,9 @@
                         <button type="button" wire:click="remove({{ $id }})" class="flex items-center gap-1 underline">
                             {{ __('Remove') }} <x-store.icon name="card-remove" />
                         </button>
-                        <a href="#" class="flex items-center gap-1 underline">
-                            {{ __('Add To') }} <x-store.icon name="lovely" />
-                        </a>
+                        <button type="button" wire:click="toggleWishlist({{ $id }})" aria-pressed="{{ in_array($product->id, $wishlisted, true) ? 'true' : 'false' }}" class="flex items-center gap-1 underline">
+                            {{ in_array($product->id, $wishlisted, true) ? __('Saved to wishlist') : __('Add to wishlist') }} <x-store.icon name="lovely" @class(['fill-current' => in_array($product->id, $wishlisted, true)]) />
+                        </button>
                     </div>
                 </div>
             @empty

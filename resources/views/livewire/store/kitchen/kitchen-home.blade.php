@@ -1,8 +1,8 @@
 <div class="page-container py-8 lg:py-8">
     <!-- Breadcrumb (Figma: height 14px, gap 6px, font-weight 800, 11px / 14px) -->
-    <nav aria-label="Breadcrumb" class="mb-8">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="mb-8">
         <ol class="flex items-center gap-1.5 text-[11px] leading-[14px] font-extrabold text-[#686868]">
-            <li><a href="{{ route('home') }}" class="transition-colors hover:text-[#111111]">Home</a></li>
+            <li><a href="{{ route('home') }}" class="transition-colors hover:text-[#111111]">{{ __('Home') }}</a></li>
             <li aria-hidden="true" class="text-[10px] leading-[13px] font-bold text-[#686868]">/</li>
             <li><span class="cursor-default">Discover</span></li>
             <li aria-hidden="true" class="text-[10px] leading-[13px] font-bold text-[#686868]">/</li>
@@ -36,42 +36,28 @@
         </div>
     </div>
 
-    <!-- Country introduction / Filter Pills & Search Bar (Figma: height 46px, gap 8px, 48px below banner) -->
     <div class="mt-12 mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <!-- Meal Category Filters (Figma: height 34px, padding 9px 12px, border-radius 12px, 12px/16px font-extrabold) -->
-        <div class="-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 gap-2 shrink-0">
-            <button type="button" wire:click="setMeal('')"
+    <!-- Country introduction / Filter Pills & Search Bar (Figma: height 46px, gap 8px, 48px below banner) -->
+        <!-- Country tabs: All Recipes + one per country (a recipe's country is set in Admin > Recipes) -->
+        <div class="-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 gap-2 shrink-0" role="group" aria-label="{{ __('Recipes by country') }}">
+            <button type="button" wire:click="setCountry('')" @if ($country === '') aria-current="true" @endif
                     @class([
                         'h-[34px] px-3 py-[9px] rounded-[12px] text-[12px] leading-[16px] font-extrabold transition-all shrink-0',
-                        'bg-[#111111] text-white border border-[#111111]' => $meal === '',
-                        'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $meal !== ''
+                        'bg-[#111111] text-white border border-[#111111]' => $country === '',
+                        'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $country !== '',
                     ])>
-                All Recipes
+                {{ __('All Recipes') }}
             </button>
-            <button type="button" wire:click="setMeal('breakfast')"
-                    @class([
-                        'h-[34px] px-3 py-[9px] rounded-[12px] text-[12px] leading-[16px] font-extrabold transition-all shrink-0',
-                        'bg-[#111111] text-white border border-[#111111]' => $meal === 'breakfast',
-                        'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $meal !== 'breakfast'
-                    ])>
-                Breakfast Recipe
-            </button>
-            <button type="button" wire:click="setMeal('lunch')"
-                    @class([
-                        'h-[34px] px-3 py-[9px] rounded-[12px] text-[12px] leading-[16px] font-extrabold transition-all shrink-0',
-                        'bg-[#111111] text-white border border-[#111111]' => $meal === 'lunch',
-                        'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $meal !== 'lunch'
-                    ])>
-                Lunch Recipe
-            </button>
-            <button type="button" wire:click="setMeal('dinner')"
-                    @class([
-                        'h-[34px] px-3 py-[9px] rounded-[12px] text-[12px] leading-[16px] font-extrabold transition-all shrink-0',
-                        'bg-[#111111] text-white border border-[#111111]' => $meal === 'dinner',
-                        'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $meal !== 'dinner'
-                    ])>
-                Dinner Recipe
-            </button>
+            @foreach ($tabs as $tab)
+                <button type="button" wire:click="setCountry('{{ $tab->slug }}')" wire:key="recipe-tab-{{ $tab->slug }}" @if ($country === $tab->slug) aria-current="true" @endif
+                        @class([
+                            'h-[34px] px-3 py-[9px] rounded-[12px] text-[12px] leading-[16px] font-extrabold transition-all shrink-0',
+                            'bg-[#111111] text-white border border-[#111111]' => $country === $tab->slug,
+                            'bg-white border border-[#DEDEDE] text-[#111111] hover:border-[#111111]' => $country !== $tab->slug,
+                        ])>
+                    {{ $tab->localized_name }}
+                </button>
+            @endforeach
         </div>
 
         <!-- Search Bar (Figma: width 500px, height 46px, border-radius 12px, border #DEDEDE) -->
@@ -160,9 +146,14 @@
         @empty
             <div class="col-span-full py-16 text-center">
                 <x-store.icon name="search" class="mx-auto size-10 text-body-muted" />
-                <p class="mt-3 text-body font-bold text-ink">No recipes match your criteria.</p>
-                <p class="text-body-sm text-body-muted">Try clearing your filters or searching for something else.</p>
-                <button type="button" wire:click="$set('search', ''); $set('meal', ''); $set('cuisine', '');"
+                @if ($country !== '' && $selectedCountry)
+                    <p class="mt-3 text-body font-bold text-ink">{{ __('No :country recipes yet.', ['country' => $selectedCountry->localized_name]) }}</p>
+                    <p class="text-body-sm text-body-muted">{{ __('We are adding more all the time. Try All Recipes, or another country.') }}</p>
+                @else
+                    <p class="mt-3 text-body font-bold text-ink">{{ __('No recipes match your criteria.') }}</p>
+                    <p class="text-body-sm text-body-muted">{{ __('Try clearing your filters or searching for something else.') }}</p>
+                @endif
+                <button type="button" wire:click="$set('search', ''); $set('country', '');"
                         class="mt-4 px-4 py-2 rounded-full bg-ink text-white text-xs font-bold">
                     View All Recipes
                 </button>

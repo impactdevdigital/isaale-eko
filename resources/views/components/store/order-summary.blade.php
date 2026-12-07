@@ -14,8 +14,8 @@
     'noteTone' => 'ok',
 ])
 
-<aside {{ $attributes->merge(['class' => 'overflow-hidden rounded-sm border border-grayscale-40 bg-surface']) }} aria-label="Order summary">
-    <h2 class="bg-ink px-6 py-[18px] text-[18px] leading-6 font-bold text-white">Order Summary</h2>
+<aside {{ $attributes->merge(['class' => 'overflow-hidden rounded-sm border border-grayscale-40 bg-surface']) }} aria-label="{{ __('Order summary') }}">
+    <h2 class="bg-ink px-6 py-[18px] text-[18px] leading-6 font-bold text-white">{{ __('Order Summary') }}</h2>
 
     @if ($lines->isNotEmpty())
         <ul class="flex max-h-[200px] flex-col gap-4 overflow-y-auto border-b border-grayscale-40 px-6 py-5">
@@ -54,8 +54,8 @@
             <dd class="font-bold">{{ money($totals->subtotal) }}</dd>
         </div>
         <div class="flex justify-between gap-4">
-            <dt class="text-grayscale-80">{{ $feeLabel }}</dt>
-            <dd class="text-right text-[12px] font-bold">{{ $feeValue }}</dd>
+            <dt class="text-grayscale-80">{{ __($feeLabel) }}</dt>
+            <dd class="text-right text-[12px] font-bold">{{ __($feeValue) }}</dd>
         </div>
         @if ($totals->discount)
             <div class="flex justify-between gap-4">
@@ -88,7 +88,7 @@
     </dl>
 
     <div class="flex items-center justify-between border-b border-grayscale-40 px-6 py-6">
-        <span class="text-[16px] font-bold">Total</span>
+        <span class="text-[16px] font-bold">{{ __('Total') }}</span>
         @if ($totalLabel)
             <span class="text-[14px] font-bold">{{ $totalLabel }}</span>
         @else
@@ -99,17 +99,17 @@
     <div class="flex flex-col gap-3 px-6 py-6">
         {{ $slot }}
         <p class="flex items-center justify-center gap-1.5 text-[11px] text-stock-50">
-            <x-store.icon name="shield" class="size-3.5" /> Secure checkout
+            <x-store.icon name="shield" class="size-3.5" /> {{ __('Secure checkout') }}
         </p>
     </div>
 
     <div class="bg-grayscale-0 px-6 py-5">
-        <p class="text-eyebrow uppercase text-body-muted">We accept</p>
+        <p class="text-eyebrow uppercase text-body-muted">{{ __('We accept') }}</p>
         <ul class="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
             @foreach (['Visa', 'Mastercard', 'Amex', 'Apple Pay', 'Google Pay', 'Interac'] as $brand)
                 <li class="rounded-[3px] border border-grayscale-40 bg-surface px-2 py-1">{{ $brand }}</li>
             @endforeach
         </ul>
-        <p class="mt-3 text-[10px] text-body-muted">All transactions are encrypted and secure.</p>
+        <p class="mt-3 text-[10px] text-body-muted">{{ __('All transactions are encrypted and secure.') }}</p>
     </div>
 </aside>

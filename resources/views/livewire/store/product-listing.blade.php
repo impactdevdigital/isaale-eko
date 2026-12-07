@@ -29,7 +29,7 @@
             <h1 class="mt-8 text-h2-mobile md:text-h2">{{ __('There Were No Search Results For :q', ['q' => $q]) }}</h1>
             <p class="mt-3 text-lead-mobile font-normal text-body-muted md:text-lead">{{ __('Check your spelling for typing errors and keyword') }}</p>
             <div class="mt-6 flex w-full flex-col gap-2.5 sm:flex-row">
-                <a href="#" class="flex h-[42px] flex-1 items-center justify-center rounded-full bg-brand-yellow text-[14px] font-extrabold transition-colors hover:bg-brand-yellow-60">{{ __('Ask Asha') }}</a>
+                <span aria-disabled="true" class="flex h-[42px] flex-1 cursor-not-allowed items-center justify-center rounded-full bg-grayscale-30 text-[14px] font-extrabold text-grayscale-60">{{ __('Ask Asha') }} · {{ __('Coming soon') }}</span>
                 <a href="{{ route('shop') }}" wire:navigate class="flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full border border-grayscale-40 text-[14px] font-extrabold transition-colors hover:border-ink">
                     {{ __('Show all products') }} <x-store.icon name="arrow-right" />
                 </a>
@@ -57,11 +57,17 @@
         <div x-data="{ filtersOpen: false }" class="mt-6 flex flex-col gap-8 lg:mt-9 lg:flex-row lg:gap-12">
             {{-- Filters: their own scroll area, pinned under the header while the products scroll --}}
             <aside class="lg:sticky lg:top-[calc(var(--header-h,0px)+1.5rem)] lg:max-h-[calc(100vh-var(--header-h,0px)-3rem)] lg:w-60 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-width:thin]">
-                <button type="button" @click="filtersOpen = ! filtersOpen" :aria-expanded="filtersOpen"
-                        class="flex w-full items-center justify-between rounded-sm border border-grayscale-40 px-4 py-3 text-[14px] font-bold lg:hidden">
-                    Filter products
-                    <x-store.icon name="arrow-down" class="size-3 transition-transform" x-bind:class="filtersOpen && 'rotate-180'" />
-                </button>
+                <div class="flex items-stretch gap-2 lg:hidden">
+                    <button type="button" @click="filtersOpen = ! filtersOpen" :aria-expanded="filtersOpen"
+                            class="flex min-w-0 flex-1 items-center justify-between rounded-sm border border-grayscale-40 px-4 py-3 text-[14px] font-bold">
+                        {{ __('Filter products') }}
+                        <x-store.icon name="arrow-down" class="size-3 transition-transform" x-bind:class="filtersOpen && 'rotate-180'" />
+                    </button>
+                    {{-- Always in reach on a phone while any filter is on --}}
+                    @if ($this->hasFilters())
+                        <button type="button" wire:click="clearFilters" class="shrink-0 rounded-sm border-2 border-ink px-3 text-[13px] font-extrabold leading-4 transition-colors hover:bg-ink hover:text-white">{{ __('Clear all filters') }}</button>
+                    @endif
+                </div>
 
                 <div x-show="filtersOpen" x-cloak class="mt-4 max-h-[60vh] overflow-y-auto overscroll-contain lg:mt-0 lg:!block lg:max-h-none lg:overflow-visible">
                     <p class="hidden pb-8 text-[14px] leading-[18px] font-bold lg:block">{{ __('Filter products') }}</p>
@@ -97,10 +103,13 @@
 
                     <x-store.filter-group title="Availability">
                         <x-store.filter-option name="availability" value="in-stock" :label="__('In stock')" />
+                        <x-store.filter-option name="availability" value="low-stock" :label="__('Low stock')" />
                         <x-store.filter-option name="availability" value="out-of-stock" :label="__('Out of stock')" />
                     </x-store.filter-group>
 
-                    <button type="button" wire:click="clearFilters" class="mt-7 rounded-full border-2 border-ink px-2 py-1 text-[16px] leading-6 font-extrabold transition-colors hover:bg-ink hover:text-white">Clear all filters</button>
+                    <div class="sticky bottom-0 -mx-1 mt-7 bg-surface px-1 pt-3 pb-2 lg:static lg:mx-0 lg:p-0">
+                        <button type="button" wire:click="clearFilters" class="w-full rounded-full border-2 border-ink px-4 py-2 text-[16px] leading-6 font-extrabold transition-colors hover:bg-ink hover:text-white lg:w-auto lg:px-2 lg:py-1">{{ __('Clear all filters') }}</button>
+                    </div>
                 </div>
             </aside>
 

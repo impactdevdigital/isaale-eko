@@ -14,33 +14,33 @@
         aria-labelledby="sign-in-title"
         class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[433px] flex-col overflow-y-auto bg-surface px-6 pb-10 pt-[52px] md:px-8"
     >
-        <button type="button" wire:click="close" class="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-surface shadow-[0_0_16px_rgb(0_0_0/0.15)]" aria-label="Close sign in">
+        <button type="button" wire:click="close" class="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-surface shadow-[0_0_16px_rgb(0_0_0/0.15)]" aria-label="{{ __('Close sign in') }}">
             <x-store.icon name="close" />
         </button>
 
         <img src="{{ asset('images/logo-small.svg') }}" alt="Ìsàlèè Èkó" class="mx-auto h-[66px] w-[107px]">
 
         @if ($step === 'contact')
-            <h2 id="sign-in-title" class="mt-14 text-center text-[28px] leading-9 font-bold">Welcome To Ìsàlèè Èkó</h2>
+            <h2 id="sign-in-title" class="mt-14 text-center text-[28px] leading-9 font-bold">{{ __('Welcome To Ìsàlèè Èkó') }}</h2>
             <p class="mt-2 text-center text-body text-body-muted">
-                Enter your email — we’ll send you a confirmation code.
+                {{ __('Enter your email — we’ll send you a confirmation code.') }}
             </p>
 
             <form wire:submit="sendCode" class="mt-8 flex flex-col gap-6">
                 <div>
-                    <label for="sign-in-email" class="mb-2 block text-body-sm text-grayscale-80">Email address</label>
+                    <label for="sign-in-email" class="mb-2 block text-body-sm text-grayscale-80">{{ __('Email address') }}</label>
                     <input id="sign-in-email" type="email" wire:model="email" autocomplete="email" placeholder="name@example.com"
                            @class(['h-11 w-full rounded-sm border bg-grayscale-0 px-4 text-[16px] focus:border-ink focus:outline-none', 'border-price-40' => $errors->has('email'), 'border-grayscale-30' => ! $errors->has('email')])>
                     @error('email') <p class="mt-1.5 text-body-xs text-price-40">{{ $message }}</p> @enderror
                 </div>
 
-                <button type="submit" wire:loading.attr="disabled" class="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-60">Get Confirmation Code</button>
+                <button type="submit" wire:loading.attr="disabled" class="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-60">{{ __('Get Confirmation Code') }}</button>
             </form>
 
             <ul class="mt-10 grid grid-cols-3 gap-3 text-[11px] leading-[14px] text-body-muted">
-                <li class="flex items-start gap-1.5"><x-store.icon name="box" class="size-4 shrink-0 text-brand-purple" /> Trusted Product Brand</li>
-                <li class="flex items-start gap-1.5"><x-store.icon name="shield" class="size-4 shrink-0 text-brand-purple" /> Guaranteed Authenticity</li>
-                <li class="flex items-start gap-1.5"><x-store.icon name="bus" class="size-4 shrink-0 text-brand-purple" /> Delivered with care</li>
+                <li class="flex items-start gap-1.5"><x-store.icon name="box" class="size-4 shrink-0 text-brand-purple" /> {{ __('Trusted Product Brand') }}</li>
+                <li class="flex items-start gap-1.5"><x-store.icon name="shield" class="size-4 shrink-0 text-brand-purple" /> {{ __('Guaranteed Authenticity') }}</li>
+                <li class="flex items-start gap-1.5"><x-store.icon name="bus" class="size-4 shrink-0 text-brand-purple" /> {{ __('Delivered with care') }}</li>
             </ul>
         @elseif ($step === 'code')
             <h2 id="sign-in-title" class="mt-14 text-center text-[28px] leading-9 font-bold">Enter The 6-Digit Code</h2>

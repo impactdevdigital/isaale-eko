@@ -172,7 +172,7 @@
                     @if ($order->discount_cents)
                         <div class="flex justify-between py-3"><dt class="text-body-muted">{{ $order->discountLabel() }}</dt><dd class="text-stock-50">&minus;{{ money($order->discount_cents) }}</dd></div>
                     @endif
-                    <div class="flex justify-between py-4 text-[18px] font-bold"><dt>Total</dt><dd>{{ money($order->total_cents) }}</dd></div>
+                    <div class="flex justify-between py-4 text-[18px] font-bold"><dt>{{ __('Total') }}</dt><dd>{{ money($order->total_cents) }}</dd></div>
                 </dl>
                 <p class="flex items-center gap-2 px-5 pb-5 text-[13px] text-body-muted">
                     <x-store.icon name="card" class="size-4" />

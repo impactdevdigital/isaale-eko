@@ -30,7 +30,7 @@
                         <div class="rounded-[3px] bg-surface">
                             <dl class="grid gap-4 px-5 py-5 text-[15px] md:grid-cols-[180px_1fr_140px]">
                                 <div>
-                                    <dt class="text-[13px] text-body-muted">Full Name</dt>
+                                    <dt class="text-[13px] text-body-muted">{{ __('Full Name') }}</dt>
                                     <dd class="mt-1.5">{{ $address->recipient_name }}</dd>
                                     <dd class="mt-0.5 text-[13px] text-body-muted">{{ $address->phone }}</dd>
                                 </div>

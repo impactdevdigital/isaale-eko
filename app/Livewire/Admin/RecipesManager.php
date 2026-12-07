@@ -13,6 +13,7 @@ use App\Models\RecipeIngredient;
 use App\Services\Kitchen\RecipeResolver;
 use App\Services\Kitchen\RecipeValidator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -63,7 +64,9 @@ class RecipesManager extends Component
     public string $intro = '';
     public string $description = '';
     public string $steps = '';
-    public ?int $country_id = null;
+    /** A country id, '' (regional) or 'other' (pick one from the wider African and Caribbean list). */
+    public int|string|null $country_id = null;
+    public string $otherCountry = '';
     public string $image = '';
     public string $thumbnail = '';
     public $imageUpload = null;
@@ -147,6 +150,61 @@ class RecipesManager extends Component
         $this->imageUpload = null;
     }
 
+    /** Pick a photo already uploaded to the library. */
+    public function selectUploaded(string $path): void
+    {
+        if (! $this->isLibraryPath($path)) {
+            return;
+        }
+
+        $this->selectedPreset = $path;
+        $this->image = $path;
+        $this->imageUpload = null;
+    }
+
+    /** Delete an uploaded photo from the library. Photos that a recipe still uses are kept. */
+    public function deleteUploaded(string $path): void
+    {
+        if (! $this->isLibraryPath($path)) {
+            return;
+        }
+
+        $usedBy = Recipe::where('image', $path)->orWhere('image_url', $path)->orWhere('thumbnail', $path)->count();
+        if ($usedBy > 0) {
+            session()->flash('photo_error', "That photo is still used by {$usedBy} recipe".($usedBy > 1 ? 's' : '').'. Give them another photo first, then delete it.');
+
+            return;
+        }
+
+        Storage::disk('public')->delete(substr($path, strlen('storage/')));
+        if ($this->image === $path) {
+            $this->removeImage();
+        }
+        session()->flash('photo_success', 'Photo deleted.');
+    }
+
+    private function isLibraryPath(string $path): bool
+    {
+        return str_starts_with($path, 'storage/recipes/uploads/')
+            && ! str_contains($path, '..')
+            && Storage::disk('public')->exists(substr($path, strlen('storage/')));
+    }
+
+    /** @return array<int, array{path: string, name: string, used_by: int}> */
+    private function uploadedPhotos(): array
+    {
+        return collect(Storage::disk('public')->files('recipes/uploads'))
+            ->filter(fn (string $file) => preg_match('/\.(jpe?g|png|webp|svg)$/i', $file))
+            ->sortByDesc(fn (string $file) => Storage::disk('public')->lastModified($file))
+            ->map(fn (string $file) => [
+                'path' => 'storage/'.$file,
+                'name' => basename($file),
+                'used_by' => Recipe::where('image', 'storage/'.$file)->orWhere('image_url', 'storage/'.$file)->count(),
+            ])
+            ->values()
+            ->all();
+    }
+
     public function removeImage(): void
     {
         $this->selectedPreset = '';
@@ -177,6 +235,7 @@ class RecipesManager extends Component
         $this->description = '';
         $this->steps = '';
         $this->country_id = null;
+        $this->otherCountry = '';
         $this->image = '';
         $this->thumbnail = '';
         $this->imageUpload = null;
@@ -208,6 +267,7 @@ class RecipesManager extends Component
         $this->description = (string) ($recipe->description ?? '');
         $this->steps = $recipe->steps ?? '';
         $this->country_id = $recipe->country_id;
+        $this->otherCountry = '';
         $this->image = $recipe->image ?? '';
         $this->thumbnail = $recipe->thumbnail ?? '';
         $this->imageUpload = null;
@@ -259,6 +319,21 @@ class RecipesManager extends Component
             ];
         }
         $this->ingredientSearchQuery = '';
+    }
+
+    /** Add an ingredient that does not exist yet, straight from the recipe form. */
+    public function createAndAddIngredient(): void
+    {
+        $name = trim($this->ingredientSearchQuery);
+        if (mb_strlen($name) < 2) {
+            return;
+        }
+
+        $slug = Str::slug($name);
+        $ingredient = Ingredient::where('slug', $slug)->orWhere('name', $name)->first()
+            ?? Ingredient::create(['name' => $name, 'slug' => $slug, 'status' => 'active', 'is_pantry_staple' => false]);
+
+        $this->addIngredientToRecipe($ingredient->id);
     }
 
     /** @var array<int, int> Legacy product attachments for backwards compatibility */
@@ -319,25 +394,35 @@ class RecipesManager extends Component
             'tagline' => 'nullable|string|max:255',
             'intro' => 'nullable|string|max:1000',
             'description' => 'nullable|string',
-            'country_id' => 'nullable|exists:countries,id',
+            'country_id' => ['nullable', fn ($attr, $value, $fail) => in_array($value, [null, '', 'other'], true) || Country::whereKey($value)->exists() ? null : $fail('Choose a country from the list.')],
+            'otherCountry' => 'nullable|string|max:80',
             'duration_minutes' => 'nullable|integer|min:1|max:480',
             'imageUpload' => 'nullable|mimes:jpeg,jpg,png,webp,svg|max:5120',
             'is_featured' => 'boolean',
             'sort_order' => 'integer|min:0',
         ]);
 
+        $countryId = $this->resolveCountryId();
+        if ($this->country_id === 'other' && ! $countryId) {
+            $this->addError('otherCountry', 'Choose which country this recipe comes from.');
+
+            return;
+        }
+
         $imagePath = $this->selectedPreset ?: ($this->image ?: null);
+        $previous = $this->editingRecipeId ? Recipe::find($this->editingRecipeId) : null;
 
         if ($this->imageUpload) {
             $ext = $this->imageUpload->getClientOriginalExtension() ?: 'webp';
-            $filename = 'recipe-'.Str::slug($this->name ?: 'dish').'-'.time().'.'.$ext;
+            $filename = 'recipe-'.Str::slug($this->name ?: 'dish').'-'.time().'-'.Str::lower(Str::random(5)).'.'.$ext;
             $this->imageUpload->storeAs('recipes/uploads', $filename, 'public');
             $imagePath = 'storage/recipes/uploads/'.$filename;
         }
 
         $data = [
             'name' => trim($this->name),
-            'title' => trim($this->title ?: $this->name),
+            // One title field: the shop shows the title, so it must follow the name.
+            'title' => trim($this->name),
             'slug' => Str::slug($this->slug ?: $this->name),
             'cuisine' => $this->cuisine,
             'base_servings' => $this->base_servings,
@@ -347,10 +432,11 @@ class RecipesManager extends Component
             'intro' => trim($this->intro) ?: (trim($this->tagline) ?: null),
             'description' => trim($this->description) ?: null,
             'steps' => trim($this->steps) ?: null,
-            'country_id' => $this->country_id ?: null,
+            'country_id' => $countryId,
             'image' => $imagePath,
             'image_url' => $imagePath,
-            'thumbnail' => $this->thumbnail ?: null,
+            // A new photo makes the old small version out of date.
+            'thumbnail' => ($previous && $previous->image !== $imagePath) ? null : ($this->thumbnail ?: null),
             'is_featured' => $this->is_featured,
             'sort_order' => $this->sort_order,
         ];
@@ -398,6 +484,55 @@ class RecipesManager extends Component
 
         session()->flash('success', "Recipe \"{$this->name}\" saved successfully.");
         $this->showEditModal = false;
+    }
+
+    /** The chosen country's id. A country from the wider list is added the first time it is used. */
+    private function resolveCountryId(): ?int
+    {
+        if ($this->country_id === 'other') {
+            $name = trim($this->otherCountry);
+            $code = config('kitchen.extra_countries')[$name] ?? null;
+            if (! $name || ! $code) {
+                return null;
+            }
+
+            return Country::firstOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name, 'code' => $code, 'is_listed' => false, 'sort_order' => 100],
+            )->id;
+        }
+
+        return $this->country_id === null || $this->country_id === '' ? null : (int) $this->country_id;
+    }
+
+    /** Save, then put the recipe on the website in one go (when it passes the checks). */
+    public function saveAndPublish(ApproveRecipe $approver): void
+    {
+        $this->saveRecipe();
+
+        if ($this->getErrorBag()->isNotEmpty() || ! $this->editingRecipeId) {
+            return;
+        }
+
+        $recipe = Recipe::findOrFail($this->editingRecipeId);
+        if ($recipe->isApproved()) {
+            return;
+        }
+
+        try {
+            $approver->handle($recipe, auth()->user());
+            session()->flash('success', "Recipe \"{$recipe->name}\" is saved and live on the website.");
+        } catch (\Throwable $e) {
+            session()->flash('error', "Saved as a draft, not live yet: ".$e->getMessage());
+        }
+    }
+
+    /** Take a recipe off the website without deleting it. */
+    public function unpublishRecipe(int $recipeId): void
+    {
+        $recipe = Recipe::findOrFail($recipeId);
+        $recipe->update(['status' => Recipe::STATUS_DRAFT]);
+        session()->flash('success', "Recipe \"{$recipe->name}\" is back to draft and no longer on the website.");
     }
 
     public function approveRecipeAction(int $recipeId, ApproveRecipe $approver): void
@@ -683,7 +818,12 @@ class RecipesManager extends Component
             'variationSearchResults' => $variationSearchResults,
             'managingIngredient' => $managingIngredient,
             'allIngredients' => $allIngredients,
-            'countries' => Country::listed()->orderBy('name')->get(),
+            // Every country, not only the ones the shop lists, so a recipe can come from anywhere.
+            'countries' => Country::orderBy('sort_order')->orderBy('name')->get(),
+            'extraCountries' => collect(config('kitchen.extra_countries'))->keys()
+                ->reject(fn ($name) => Country::where('slug', Str::slug($name))->exists())->values(),
+            'uploadedPhotos' => $this->uploadedPhotos(),
+            'linkedIngredientIds' => IngredientProduct::whereIn('ingredient_id', collect($this->recipeIngredients)->pluck('ingredient_id'))->pluck('ingredient_id')->unique()->all(),
             'cuisines' => config('kitchen.cuisines', []),
             'counts' => $counts,
             'presets' => self::PRESET_RECIPES,

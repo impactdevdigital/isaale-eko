@@ -64,3 +64,16 @@ test('French names never replace what staff typed, and products without one fall
         ->and(Category::where('name', 'Seafood')->first()->localized_name)->toBe('Poissons et fruits de mer')
         ->and($new->refresh()->localized_name)->toBe('Brand New Square Item');
 });
+
+test('footer, help, newsletter, cart and nav strings from client feedback are French', function () {
+    $this->from('/')->get(route('language', 'fr'));
+
+    $home = $this->get('/')->assertOk();
+    foreach (['Signaler un problème', 'Nous joindre', 'Accueil', 'Livraison et cueillette', 'FAQ'] as $fr) {
+        $home->assertSee($fr, escape: false);
+    }
+    $home->assertDontSee('Report a problem')->assertDontSee('>Contact us<', escape: false);
+
+    $this->get('/faqs')->assertOk()->assertDontSee('Delivery &amp; pickup', escape: false);
+    $this->get('/cart')->assertOk()->assertDontSee('Proceed to checkout')->assertDontSee('Order Summary');
+});

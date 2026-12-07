@@ -1,8 +1,8 @@
 {{-- Food Stories listing (Figma 07.03, node 1180:72302) --}}
 <div class="page-container pt-6 pb-10 md:pt-8">
-    <nav aria-label="Breadcrumb">
+    <nav aria-label="{{ __('Breadcrumb') }}">
         <ol class="flex items-center gap-1.5 text-[11px] leading-[14px] font-extrabold text-body-muted">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true" class="text-[10px] font-bold">/</li>
             <li><a href="{{ route('kitchen.index') }}" class="hover:text-ink">Discover</a></li>
             <li aria-hidden="true" class="text-[10px] font-bold">/</li>

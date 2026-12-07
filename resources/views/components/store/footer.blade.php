@@ -14,6 +14,8 @@
         ],
         __('Help') => [
             __('Help & Contact') => route('help'),
+            __('Delivery & pickup') => route('delivery'),
+            __('FAQs') => route('faqs'),
             __('Report a problem') => route('help'),
             __('Privacy Policy') => route('privacy-policy'),
             __('Refund Policy') => route('refund-policy'),

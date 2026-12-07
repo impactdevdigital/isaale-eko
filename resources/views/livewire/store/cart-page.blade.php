@@ -3,11 +3,11 @@
 @endphp
 
 <div class="page-container pt-6 pb-16 md:pt-10">
-    <nav aria-label="Breadcrumb" class="text-[11px] leading-[14px] font-semibold text-body-muted">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="text-[11px] leading-[14px] font-semibold text-body-muted">
         <ol class="flex items-center gap-1.5">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true">/</li>
-            <li class="font-bold text-ink" aria-current="page">Your Cart</li>
+            <li class="font-bold text-ink" aria-current="page">{{ __('Your Cart') }}</li>
         </ol>
     </nav>
 
@@ -19,8 +19,8 @@
         <section aria-labelledby="basket-title">
             <div class="flex flex-wrap items-center gap-3 border-b border-grayscale-40 pb-5">
                 <x-store.icon name="shopping-bag" class="size-6" />
-                <h1 id="basket-title" class="text-h2-mobile md:text-h2">Your Basket</h1>
-                <span class="rounded-full bg-grayscale-30 px-2.5 py-1 text-[13px] font-bold text-body-muted">{{ $count }} {{ str('item')->plural($count) }}</span>
+                <h1 id="basket-title" class="text-h2-mobile md:text-h2">{{ __('Your Basket') }}</h1>
+                <span class="rounded-full bg-grayscale-30 px-2.5 py-1 text-[13px] font-bold text-body-muted">{{ $count }} {{ $count === 1 ? __('item') : __('items') }}</span>
                 @if ($count > 0)
                     <a href="#save-basket" class="inline-flex h-11 basis-full items-center justify-center gap-2 rounded-full border border-ink bg-surface px-4 text-[14px] font-extrabold transition-colors hover:bg-ink hover:text-white sm:ml-auto sm:h-9 sm:basis-auto sm:text-[13px] sm:font-bold">
                         <x-store.icon name="bookmark" class="size-4" /> Save basket
@@ -33,16 +33,16 @@
             @if ($available->isEmpty() && $unavailable->isEmpty())
                 <div class="flex flex-col items-center py-16 text-center">
                     <img src="{{ asset('images/store/empty-basket.svg') }}" alt="" class="w-[300px]">
-                    <h2 class="mt-10 text-h2-mobile md:text-h2">Your Basket Is Hungry</h2>
-                    <p class="mt-3 max-w-[450px] text-lead-mobile font-normal text-body-muted md:text-lead">Add an ingredient or a complete recipe to get started. Your next great meal is just a few clicks away.</p>
-                    <a href="{{ route('shop') }}" wire:navigate class="mt-6 rounded-full bg-ink px-6 py-3 text-[14px] font-extrabold text-white">Start shopping</a>
+                    <h2 class="mt-10 text-h2-mobile md:text-h2">{{ __('Your Basket Is Hungry') }}</h2>
+                    <p class="mt-3 max-w-[450px] text-lead-mobile font-normal text-body-muted md:text-lead">{{ __('Add an ingredient or a complete recipe to get started. Your next great meal is just a few clicks away.') }}</p>
+                    <a href="{{ route('shop') }}" wire:navigate class="mt-6 rounded-full bg-ink px-6 py-3 text-[14px] font-extrabold text-white">{{ __('Start shopping') }}</a>
                 </div>
             @else
                 @if ($available->isNotEmpty())
                     <div class="flex items-center justify-between py-5">
                         <button type="button" wire:click="toggleAll" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" class="flex items-center gap-3 text-[14px] font-bold">
                             <x-store.checkbox :checked="$allSelected" />
-                            Select all items
+                            {{ __('Select all items') }}
                         </button>
                         <button type="button" wire:click="removeSelected" class="text-[12px] text-body-muted underline">Remove selected</button>
                     </div>
@@ -56,7 +56,7 @@
                                 </button>
 
                                 <a href="{{ route('product', $product) }}" wire:navigate class="shrink-0">
-                                    <img src="{{ asset($product->image) }}" alt="" class="size-20 rounded-sm border border-grayscale-40 object-cover">
+                                    <img src="{{ \App\Support\Thumb::url($product->image, 160) }}" alt="" class="size-20 rounded-sm border border-grayscale-40 object-cover">
                                 </a>
 
                                 <div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:justify-between">
@@ -68,9 +68,9 @@
                                         <div class="mt-2 flex items-center gap-2">
                                             <span class="text-[12px] font-bold">Qty:</span>
                                             <div class="flex h-8 items-center rounded-full border border-grayscale-40">
-                                                <button type="button" wire:click="decrement({{ $id }})" @disabled($line->quantity <= 1) class="flex h-full w-8 items-center justify-center border-r border-grayscale-40 disabled:text-grayscale-50" aria-label="Decrease quantity"><x-store.icon name="minus" /></button>
+                                                <button type="button" wire:click="decrement({{ $id }})" @disabled($line->quantity <= 1) class="flex h-full w-8 items-center justify-center border-r border-grayscale-40 disabled:text-grayscale-50" aria-label="{{ __('Decrease quantity') }}"><x-store.icon name="minus" /></button>
                                                 <span class="w-8 text-center text-[13px] font-bold" aria-live="polite">{{ $line->quantity }}</span>
-                                                <button type="button" wire:click="increment({{ $id }})" @disabled($line->quantity >= min(\App\Support\Cart::MAX_QUANTITY, $line->variation->stock_quantity ?? PHP_INT_MAX)) class="flex h-full w-8 items-center justify-center border-l border-grayscale-40 disabled:text-grayscale-50" aria-label="Increase quantity"><x-store.icon name="plus" class="size-3" /></button>
+                                                <button type="button" wire:click="increment({{ $id }})" @disabled($line->quantity >= min(\App\Support\Cart::MAX_QUANTITY, $line->variation->stock_quantity ?? PHP_INT_MAX)) class="flex h-full w-8 items-center justify-center border-l border-grayscale-40 disabled:text-grayscale-50" aria-label="{{ __('Increase quantity') }}"><x-store.icon name="plus" class="size-3" /></button>
                                             </div>
                                         </div>
                                         @if ($line->notice)
@@ -83,7 +83,10 @@
                                             <span class="block text-[18px] font-extrabold text-price-40">{{ money($line->variation->price_cents * $line->quantity) }}</span>
                                         </p>
                                         <div class="flex items-center gap-4 text-[12px] font-bold">
-                                            <button type="button" wire:click="remove({{ $id }})" class="flex items-center gap-1 underline">Remove <x-store.icon name="card-remove" /></button>
+                                            <button type="button" wire:click="remove({{ $id }})" class="flex items-center gap-1 underline">{{ __('Remove') }} <x-store.icon name="card-remove" /></button>
+                                            <button type="button" wire:click="toggleWishlist({{ $id }})" aria-pressed="{{ in_array($product->id, $wishlisted, true) ? 'true' : 'false' }}" class="flex items-center gap-1 underline">
+                            {{ in_array($product->id, $wishlisted, true) ? __('Saved to wishlist') : __('Add to wishlist') }} <x-store.icon name="lovely" @class(['fill-current' => in_array($product->id, $wishlisted, true)]) />
+                        </button>
                                         </div>
                                     </div>
                                 </div>
@@ -95,7 +98,7 @@
                 @if ($unavailable->isNotEmpty())
                     <section class="border-b border-grayscale-40 py-5" aria-labelledby="unavailable-title">
                         <div class="flex items-center justify-between">
-                            <h2 id="unavailable-title" class="text-[14px] font-bold">Unavailable items ({{ $unavailable->count() }})</h2>
+                            <h2 id="unavailable-title" class="text-[14px] font-bold">{{ __('Unavailable items') }} ({{ $unavailable->count() }})</h2>
                             <button type="button" wire:click="removeUnavailable" class="text-[12px] font-bold underline">Remove all</button>
                         </div>
                         <ul class="mt-4 flex flex-col gap-4">
@@ -138,11 +141,11 @@
                                :fee-value="\App\Support\Delivery::enabled() ? 'Calculated at checkout' : 'Free'">
             @if ($checkoutLines->isNotEmpty())
                 <a href="{{ route('checkout') }}" class="flex h-[50px] items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-extrabold text-white transition-colors hover:bg-grayscale-90">
-                    Proceed to checkout <x-store.icon name="arrow-right" />
+                    {{ __('Proceed to checkout') }} <x-store.icon name="arrow-right" />
                 </a>
             @else
                 <span aria-disabled="true" class="flex h-[50px] cursor-not-allowed items-center justify-center gap-2 rounded-full bg-grayscale-30 text-[15px] font-extrabold text-white">
-                    Proceed to checkout <x-store.icon name="arrow-right" />
+                    {{ __('Proceed to checkout') }} <x-store.icon name="arrow-right" />
                 </span>
             @endif
         </x-store.order-summary>
@@ -154,7 +157,7 @@
 
     @if ($popular->isNotEmpty())
         <section class="mt-16 flex flex-col gap-4">
-            <x-store.section-heading eyebrow="While you’re here" title="Popular Picks" subtitle="Bestsellers and everyday essentials to get you started" link="View all products" :href="route('shop')" />
+            <x-store.section-heading eyebrow="While you’re here" title="{{ __('Popular Picks') }}" subtitle="{{ __('Bestsellers and everyday essentials to get you started') }}" link="View all products" :href="route('shop')" />
             <div class="flex snap-x gap-2.5 overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-7">
                 @foreach ($popular as $product)
                     <x-store.product-card :product="$product" class="w-40 shrink-0 snap-start md:w-auto" wire:key="popular-{{ $product->id }}" />

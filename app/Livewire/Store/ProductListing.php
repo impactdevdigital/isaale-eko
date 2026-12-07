@@ -139,7 +139,8 @@ class ProductListing extends Component
             'categoryTree' => Category::roots()
                 ->where(fn ($query) => $query->has('children')->orWhereHas('products', fn ($p) => $p->active()))
                 ->with('children')->orderBy('name')->get(),
-            'countries' => Country::listed()->whereHas('products', fn ($p) => $p->active())->orderBy('sort_order')->get(),
+            // Every country we stock from, whether or not it has products yet.
+            'countries' => Country::listed()->orderBy('sort_order')->get(),
             'noSearchResults' => $this->q !== '' && $products->total() === 0 && ! $this->hasFilters(),
         ])->title($this->pageTitle($category, $countryPage));
     }
@@ -196,6 +197,8 @@ class ProductListing extends Component
 
         if ($this->availability === 'in-stock') {
             $query->available();
+        } elseif ($this->availability === 'low-stock') {
+            $query->lowStock();
         } elseif ($this->availability === 'out-of-stock') {
             $query->available(false);
         }

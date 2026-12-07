@@ -185,6 +185,12 @@ class SignIn extends Component
 
         Auth::login($user, remember: true);
         session()->regenerate();
+
+        // A guest who tapped "Add to wishlist" in the basket gets that product saved now.
+        if ($pending = session()->pull('wishlist.pending')) {
+            $user->wishlist()->syncWithoutDetaching([(int) $pending]);
+        }
+
         Analytics::track('login', ['method' => $this->codeChannel], nextPage: true);
 
         $this->redirect(session()->pull('url.intended', $this->returnTo));

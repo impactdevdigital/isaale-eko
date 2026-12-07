@@ -33,11 +33,11 @@
 @endphp
 
 <div class="page-container pt-6 pb-16 md:pt-10">
-    <nav aria-label="Breadcrumb" class="text-[11px] leading-[14px] font-semibold text-body-muted">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="text-[11px] leading-[14px] font-semibold text-body-muted">
         <ol class="flex items-center gap-1.5">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true">/</li>
-            <li><a href="{{ route('cart') }}" class="hover:text-ink">Your Cart</a></li>
+            <li><a href="{{ route('cart') }}" class="hover:text-ink">{{ __('Your Cart') }}</a></li>
             <li aria-hidden="true">/</li>
             <li class="font-bold text-ink" aria-current="page">Checkout</li>
         </ol>
@@ -134,7 +134,7 @@
 
                 @guest
                     <div class="flex flex-col gap-2">
-                        <label for="name" class="text-[14px] leading-5">Full Name</label>
+                        <label for="name" class="text-[14px] leading-5">{{ __('Full Name') }}</label>
                         <input id="name" type="text" wire:model.blur="name" autocomplete="name" placeholder="First and last name"
                                @class(['h-12 w-full rounded-sm border bg-surface px-4 text-[14px] placeholder:text-body-muted focus:border-ink focus:outline-none', 'border-price-40' => $errors->has('name'), 'border-grayscale-40' => ! $errors->has('name')])>
                         @error('name')
@@ -305,7 +305,7 @@
             @else
                 <button type="button" wire:click="proceed"
                         class="flex h-[42px] items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-extrabold text-white transition-colors hover:bg-grayscale-90">
-                    Proceed to checkout <x-store.icon name="arrow-right" class="size-4" />
+                    {{ __('Proceed to checkout') }} <x-store.icon name="arrow-right" class="size-4" />
                 </button>
             @endif
             @if ($problem)

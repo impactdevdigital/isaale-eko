@@ -35,12 +35,12 @@
             </div>
 
             <div class="flex -space-x-2.5 pt-6 sm:pt-8" aria-label="Customer community">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-1.webp') }}" alt="" loading="lazy">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-2.webp') }}" alt="" loading="lazy">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-3.webp') }}" alt="" loading="lazy">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-4.webp') }}" alt="" loading="lazy">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-5.webp') }}" alt="" loading="lazy">
-                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-6.webp') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-1.svg') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-2.svg') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-3.svg') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-4.svg') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-5.svg') }}" alt="" loading="lazy">
+                <img class="size-10 rounded-full border-2 border-white object-cover shadow-sm" src="{{ asset('images/store/testimonials/avatar-6.svg') }}" alt="" loading="lazy">
             </div>
         </div>
 

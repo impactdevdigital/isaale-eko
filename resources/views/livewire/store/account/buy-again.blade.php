@@ -56,7 +56,7 @@
             <div class="mt-10 rounded-sm bg-grayscale-0 px-6 py-12 text-center">
                 <p class="text-[16px] font-bold">Nothing to reorder yet</p>
                 <p class="mt-1 text-body-sm text-body-muted">Products from your orders will show up here for a quick reorder.</p>
-                <a href="{{ route('shop') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">Start shopping</a>
+                <a href="{{ route('shop') }}" class="mt-5 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-bold text-white">{{ __('Start shopping') }}</a>
             </div>
         @else
             <h2 class="mt-10 text-[18px] font-bold">Bought before</h2>

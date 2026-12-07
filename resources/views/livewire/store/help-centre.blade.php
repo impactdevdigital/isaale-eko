@@ -4,11 +4,11 @@
 @endphp
 
 <div class="page-container py-8 md:py-12">
-    <nav aria-label="Breadcrumb" class="mb-6">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="mb-6">
         <ol class="flex items-center gap-2 text-body-xs text-body-muted">
-            <li><a href="{{ route('home') }}" class="transition-colors hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="transition-colors hover:text-ink">{{ __('Home') }}</a></li>
             <li aria-hidden="true">/</li>
-            <li class="font-bold text-ink" aria-current="page">Help &amp; Contact</li>
+            <li class="font-bold text-ink" aria-current="page">{{ __('Help & Contact') }}</li>
         </ol>
     </nav>
 

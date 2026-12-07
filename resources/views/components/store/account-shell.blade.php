@@ -34,9 +34,9 @@
 @endphp
 
 <div class="page-container pt-6 pb-20 md:pt-10">
-    <nav aria-label="Breadcrumb" class="text-[11px] leading-[14px] font-semibold text-body-muted">
+    <nav aria-label="{{ __('Breadcrumb') }}" class="text-[11px] leading-[14px] font-semibold text-body-muted">
         <ol class="flex flex-wrap items-center gap-1.5">
-            <li><a href="{{ route('home') }}" class="hover:text-ink">Home</a></li>
+            <li><a href="{{ route('home') }}" class="hover:text-ink">{{ __('Home') }}</a></li>
             @foreach ($crumbs as $label => $href)
                 <li aria-hidden="true">/</li>
                 @if ($loop->last)

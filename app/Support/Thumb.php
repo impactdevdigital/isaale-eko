@@ -16,7 +16,8 @@ class Thumb
 
     public static function url(?string $src, int $width = 480): string
     {
-        if (! $src) {
+        // Vector placeholders are already tiny and can't be resized.
+        if (! $src || str_ends_with(strtolower($src), '.svg')) {
             return asset((string) $src);
         }
 

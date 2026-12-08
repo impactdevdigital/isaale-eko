@@ -1,6 +1,18 @@
 <?php
 
 return [
+    // Kind of dish. Shown to Google as the recipe category; optional on each recipe.
+    'courses' => [
+        'main' => 'Main course',
+        'soup' => 'Soup and stew',
+        'side' => 'Side dish',
+        'snack' => 'Snack',
+        'breakfast' => 'Breakfast',
+        'dessert' => 'Dessert',
+        'drink' => 'Drink',
+        'sauce' => 'Sauce and condiment',
+    ],
+
     // Heritage of a recipe. The shopper-facing groups come from the recipe's Origin
     // Country (Admin > Recipes); this list also feeds the budget and pantry filters.
     'cuisines' => [

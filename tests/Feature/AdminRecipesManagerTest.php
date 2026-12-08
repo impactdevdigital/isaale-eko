@@ -462,3 +462,24 @@ test('staff can upload a recipe photo, reuse it, replace it and delete it', func
     $component->call('editRecipe', $recipe->id)->call('removeImage')->call('save');
     expect($recipe->fresh()->image)->toBeNull();
 });
+
+test('the course chosen in the admin is sent to Google as the recipe category', function () {
+    $recipe = Recipe::create([
+        'name' => 'Pepper Soup', 'title' => 'Pepper Soup', 'slug' => 'pepper-soup', 'status' => 'approved',
+        'steps' => "Boil the meat\nAdd the spice",
+    ]);
+
+    // Not set: the field is left out rather than guessed.
+    $this->get('/kitchen/pepper-soup')->assertOk()->assertDontSee('recipeCategory', false);
+
+    Livewire::test(RecipesManager::class)->call('editRecipe', $recipe->id)
+        ->assertSee('Course (type of dish)')
+        ->set('course', 'nonsense')->call('save')->assertHasErrors(['course'])
+        ->set('course', 'soup')->call('save');
+
+    expect($recipe->fresh()->course)->toBe('soup');
+    $this->get('/kitchen/pepper-soup')->assertOk()->assertSee('"recipeCategory":"Soup and stew"', false);
+
+    Livewire::test(RecipesManager::class)->call('editRecipe', $recipe->id)->set('course', '')->call('save');
+    expect($recipe->fresh()->course)->toBeNull();
+});

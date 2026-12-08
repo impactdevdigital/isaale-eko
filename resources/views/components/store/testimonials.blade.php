@@ -14,6 +14,9 @@
                      }
                  }, 6000);
              },
+             destroy() {
+                 clearInterval(this.timer);
+             },
              togglePlay() {
                  this.playing = !this.playing;
              },

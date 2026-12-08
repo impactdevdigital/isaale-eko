@@ -25,9 +25,10 @@
                 if (this.n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
                 this.timer = setInterval(() => { if (! this.paused && ! document.hidden) this.i = (this.i + 1) % this.n; }, 5000);
             },
-            stop() { clearInterval(this.timer); }
+            stop() { clearInterval(this.timer); },
+            destroy() { this.stop(); }
          }"
-         x-init="start()" x-on:alpine:destroy="stop()"
+         x-init="start()"
          @mouseenter="paused = true" @mouseleave="paused = false" @focusin="paused = true" @focusout="paused = false"
          role="region" aria-roledescription="carousel" aria-label="{{ __('Announcements') }}"
          class="bg-brand-yellow text-ink">

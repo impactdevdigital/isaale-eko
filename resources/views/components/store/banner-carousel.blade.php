@@ -11,6 +11,7 @@
         go(i) { this.active = (i + this.count) % this.count },
         start() { this.stop(); if (this.playing && this.count > 1) this.timer = setInterval(() => this.go(this.active + 1), {{ $interval }}) },
         stop() { clearInterval(this.timer) },
+        destroy() { this.stop() },
         toggle() { this.playing = ! this.playing; this.start() },
     }"
     x-init="start()"

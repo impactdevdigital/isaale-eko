@@ -60,10 +60,10 @@ class KitchenHome extends Component
             ->when($this->country !== '' && ! $selected, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($this->search, function ($q) {
                 $term = trim($this->search);
-                $q->where(fn ($sub) => $sub->where('name', 'like', "%{$term}%")
-                    ->orWhere('title', 'like', "%{$term}%")
-                    ->orWhere('intro', 'like', "%{$term}%")
-                    ->orWhere('tagline', 'like', "%{$term}%"));
+                $q->where(fn ($sub) => $sub->whereLike('name', "%{$term}%")
+                    ->orWhereLike('title', "%{$term}%")
+                    ->orWhereLike('intro', "%{$term}%")
+                    ->orWhereLike('tagline', "%{$term}%"));
             })
             ->orderBy('is_featured', 'desc')
             ->orderBy('sort_order')

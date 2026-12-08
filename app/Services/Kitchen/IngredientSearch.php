@@ -24,9 +24,9 @@ class IngredientSearch
         return Ingredient::with('translations')
             ->where('status', 'active')
             ->where(function ($w) use ($term) {
-                $w->where('name', 'like', "%{$term}%")
-                    ->orWhere('alt_names', 'like', "%{$term}%")
-                    ->orWhereHas('translations', fn ($t) => $t->whereIn('field', ['name', 'alt_names'])->where('value', 'like', "%{$term}%"));
+                $w->whereLike('name', "%{$term}%")
+                    ->orWhereLike('alt_names', "%{$term}%")
+                    ->orWhereHas('translations', fn ($t) => $t->whereIn('field', ['name', 'alt_names'])->whereLike('value', "%{$term}%"));
             })
             ->limit($limit)
             ->get();

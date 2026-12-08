@@ -220,9 +220,9 @@ class StaffManager extends Component
         $query = User::where('is_admin', true)
             ->when($this->search, function ($q) {
                 $term = trim($this->search);
-                $q->where(fn ($sub) => $sub->where('name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%")
-                    ->orWhere('phone', 'like', "%{$term}%"));
+                $q->where(fn ($sub) => $sub->whereLike('name', "%{$term}%")
+                    ->orWhereLike('email', "%{$term}%")
+                    ->orWhereLike('phone', "%{$term}%"));
             })
             ->when($this->roleFilter, function ($q) {
                 if ($this->roleFilter === 'manager') {

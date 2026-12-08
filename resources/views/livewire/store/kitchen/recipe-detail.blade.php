@@ -105,9 +105,11 @@
                 </div>
 
                 <!-- Description -->
-                <p class="mt-3 text-body-sm sm:text-body text-ink/80 leading-relaxed">
-                    {{ $recipe->description ?: ($recipe->intro ?: $recipe->tagline) }}
-                </p>
+                <div class="mt-3 space-y-3 text-body-sm sm:text-body text-ink/80 leading-relaxed">
+                    @foreach (\App\Models\Recipe::paragraphs($recipe->description ?: ($recipe->intro ?: $recipe->tagline)) as $paragraph)
+                        <p>{!! nl2br(e($paragraph)) !!}</p>
+                    @endforeach
+                </div>
 
                 <!-- Metadata Chips -->
                 <div class="mt-4 flex flex-wrap items-center gap-2 text-body-xs font-semibold text-ink">
@@ -170,7 +172,11 @@
         <div>
             <h2 class="text-h2-mobile md:text-h2 font-bold text-ink">Ingredients</h2>
             <p class="mt-1 text-body-sm text-body-muted">
-                Get everything you need to make {{ $recipe->title }}. Add individual items or add all to your basket.
+                @if ($resolved->lines->contains(fn ($l) => $l->variation && ! $l->ingredient->is_pantry_staple))
+                    Get everything you need to make {{ $recipe->title }}. Add individual items or add all to your basket.
+                @else
+                    Everything you need to make {{ $recipe->title }}.
+                @endif
             </p>
         </div>
 
@@ -178,8 +184,25 @@
             $ingredientLines = $resolved->lines->filter(fn ($l) => $l->variation && ! $l->ingredient->is_pantry_staple)->values();
         @endphp
 
+        <ul class="mt-6 grid gap-x-8 gap-y-2 sm:grid-cols-2 text-body-sm text-ink">
+            @foreach ($recipe->ingredients->sortBy('sort_order') as $ri)
+                @if ($ri->ingredient)
+                    <li class="flex gap-2 border-b border-grayscale-20 pb-2">
+                        <span class="mt-2 size-1.5 shrink-0 rounded-full bg-brand-yellow"></span>
+                        <span>
+                            <span class="font-semibold">{{ $ri->ingredient->name }}</span>
+                            @if ($ri->note)<span class="text-body-muted"> ({{ $ri->note }})</span>@endif
+                            @if ($ri->role !== 'required')<span class="text-body-muted"> {{ __('optional') }}</span>@endif
+                        </span>
+                    </li>
+                @endif
+            @endforeach
+        </ul>
+
+        @if ($ingredientLines->isNotEmpty())
+        <h3 class="mt-10 text-h3 font-bold text-ink">{{ __('Shop the ingredients') }}</h3>
         <!-- Ingredients Cards: Mobile horizontal swipe carousel, Desktop multi-column grid -->
-        <div class="mt-8 flex lg:grid lg:grid-cols-6 gap-4 overflow-x-auto lg:overflow-visible pb-4 -mx-4 px-4 lg:mx-0 lg:px-0 snap-x [scrollbar-width:none]">
+        <div class="mt-4 flex lg:grid lg:grid-cols-6 gap-4 overflow-x-auto lg:overflow-visible pb-4 -mx-4 px-4 lg:mx-0 lg:px-0 snap-x [scrollbar-width:none]">
             @foreach ($ingredientLines as $index => $line)
                 @php
                     $variation = $line->variation;
@@ -263,6 +286,7 @@
                 </div>
             @endif
         </div>
+        @endif
     </section>
 
     @if ($stories->isNotEmpty())

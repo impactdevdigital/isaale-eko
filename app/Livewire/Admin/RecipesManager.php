@@ -15,6 +15,7 @@ use App\Services\Kitchen\RecipeValidator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -264,8 +265,9 @@ class RecipesManager extends Component
         $this->cuisine = $recipe->cuisine ?? 'west_african';
         $this->course = (string) $recipe->course;
         $this->base_servings = $recipe->base_servings ?: 4;
-        $this->prep_minutes = $recipe->prep_minutes ?: $recipe->duration_minutes ?: 45;
-        $this->duration_minutes = $recipe->duration_minutes ?: $this->prep_minutes;
+        // The website shows duration_minutes, so that is the value to edit; both are saved together.
+        $this->prep_minutes = $recipe->duration_minutes ?: $recipe->prep_minutes ?: 45;
+        $this->duration_minutes = $this->prep_minutes;
         $this->tagline = $recipe->tagline ?? '';
         $this->intro = $recipe->intro ?: $this->tagline;
         $this->description = (string) ($recipe->description ?? '');
@@ -433,7 +435,7 @@ class RecipesManager extends Component
             'course' => $this->course ?: null,
             'base_servings' => $this->base_servings,
             'prep_minutes' => $this->prep_minutes ?: $this->duration_minutes,
-            'duration_minutes' => $this->duration_minutes ?: $this->prep_minutes,
+            'duration_minutes' => $this->prep_minutes ?: $this->duration_minutes,
             'tagline' => trim($this->tagline) ?: null,
             'intro' => trim($this->intro) ?: (trim($this->tagline) ?: null),
             'description' => trim($this->description) ?: null,
@@ -738,16 +740,19 @@ class RecipesManager extends Component
         $recipesQuery = Recipe::with(['country', 'ingredients.ingredient.options.variation', 'approvedBy'])
             ->when($this->search, function ($q) {
                 $term = trim($this->search);
-                $q->where(fn ($sub) => $sub->where('name', 'like', "%{$term}%")
-                    ->orWhere('title', 'like', "%{$term}%")
-                    ->orWhere('tagline', 'like', "%{$term}%"));
+                $q->where(fn ($sub) => $sub->whereLike('name', "%{$term}%")
+                    ->orWhereLike('title', "%{$term}%")
+                    ->orWhereLike('tagline', "%{$term}%"));
             })
             ->when($this->cuisineFilter, fn ($q) => $q->where('cuisine', $this->cuisineFilter))
             ->when($this->statusFilter, fn ($q) => $q->where('status', $this->statusFilter))
             ->when($this->countryFilter, fn ($q) => $q->where('country_id', $this->countryFilter))
             ->when($this->featuredFilter !== '', fn ($q) => $q->where('is_featured', $this->featuredFilter === '1'));
 
-        $recipes = $recipesQuery->orderBy('sort_order')->orderBy('name')->paginate(12);
+        // Only the open tab is loaded: the other two lists are not needed to draw this one.
+        $recipes = $this->tab === 'recipes'
+            ? $recipesQuery->orderBy('sort_order')->orderBy('name')->paginate(12)
+            : new LengthAwarePaginator([], 0, 12);
 
         // Precompute problems for visible recipes
         $recipeProblems = [];
@@ -758,18 +763,18 @@ class RecipesManager extends Component
         }
 
         // 2. Ingredients tab query
-        $ingredients = Ingredient::with(['options.variation.product', 'substitutes'])
+        $ingredients = $this->tab !== 'ingredients' ? new LengthAwarePaginator([], 0, 15, null, ['pageName' => 'ingredientsPage']) : Ingredient::with(['options.variation.product', 'substitutes'])
             ->when($this->ingredientSearch, function ($q) {
                 $term = trim($this->ingredientSearch);
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('alt_names', 'like', "%{$term}%");
+                $q->whereLike('name', "%{$term}%")
+                    ->orWhereLike('alt_names', "%{$term}%");
             })
             ->orderBy('is_pantry_staple')
             ->orderBy('name')
             ->paginate(15, ['*'], 'ingredientsPage');
 
         // 3. Substitutions tab query
-        $substitutions = Ingredient::with('substitutes')
+        $substitutions = $this->tab !== 'substitutions' ? collect() : Ingredient::with('substitutes')
             ->whereHas('substitutes')
             ->orderBy('name')
             ->get();
@@ -779,8 +784,8 @@ class RecipesManager extends Component
             ? Ingredient::where('status', 'active')
                 ->where(function ($q) {
                     $term = trim($this->ingredientSearchQuery);
-                    $q->where('name', 'like', "%{$term}%")
-                        ->orWhere('alt_names', 'like', "%{$term}%");
+                    $q->whereLike('name', "%{$term}%")
+                        ->orWhereLike('alt_names', "%{$term}%");
                 })
                 ->take(8)
                 ->get()
@@ -792,10 +797,11 @@ class RecipesManager extends Component
                 ->whereHas('product', fn ($q) => $q->where('is_active', true))
                 ->where(function ($q) {
                     $term = trim($this->variationSearchQuery);
-                    $q->where('name', 'like', "%{$term}%")
-                        ->orWhereHas('product', fn ($p) => $p->where('name', 'like', "%{$term}%"));
+                    $q->whereLike('name', "%{$term}%")
+                        ->orWhereHas('product', fn ($p) => $p->whereLike('name', "%{$term}%"));
                 })
-                ->take(8)
+                ->orderBy('name')
+                ->take(15)
                 ->get()
             : collect();
 

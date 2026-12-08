@@ -410,7 +410,7 @@ class OrdersQueue extends Component
             ->whereHas('product', function ($q) use ($item) {
                 $q->where('status', 'active');
                 if (trim($this->substituteSearch) !== '') {
-                    $q->where('name', 'like', '%' . trim($this->substituteSearch) . '%');
+                    $q->whereLike('name', '%' . trim($this->substituteSearch) . '%');
                 } elseif ($item->product?->category_id) {
                     $q->where('category_id', $item->product->category_id);
                 }
@@ -426,10 +426,10 @@ class OrdersQueue extends Component
             ->when($this->search, function ($q) {
                 $term = trim($this->search);
                 $q->where(function ($sub) use ($term) {
-                    $sub->where('number', 'like', "%{$term}%")
-                        ->orWhere('contact_name', 'like', "%{$term}%")
-                        ->orWhere('contact_phone', 'like', "%{$term}%")
-                        ->orWhere('contact_email', 'like', "%{$term}%");
+                    $sub->whereLike('number', "%{$term}%")
+                        ->orWhereLike('contact_name', "%{$term}%")
+                        ->orWhereLike('contact_phone', "%{$term}%")
+                        ->orWhereLike('contact_email', "%{$term}%");
                 });
             })
             ->when($this->fulfilmentFilter, fn ($q) => $q->where('fulfilment', $this->fulfilmentFilter))

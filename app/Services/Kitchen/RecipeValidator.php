@@ -27,14 +27,8 @@ class RecipeValidator
             $p[] = 'Add at least one required ingredient.';
         }
 
-        foreach ($r->ingredients as $ri) {
-            if (! $ri->ingredient) {
-                continue;
-            }
-            if (! $ri->ingredient->is_pantry_staple && $ri->ingredient->options->isEmpty()) {
-                $p[] = "{$ri->ingredient->name} has no store products linked to it.";
-            }
-        }
+        // Linking an ingredient to store products is optional: a recipe can go live for its
+        // cultural and editorial value, and links can be added later, even once it is published.
 
         return $p;
     }

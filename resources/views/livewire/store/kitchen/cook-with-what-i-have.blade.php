@@ -42,18 +42,20 @@
     <!-- Interactive Pantry Builder Card -->
     <div class="p-6 sm:p-8 rounded-3xl bg-white border border-[#EEEEEE] shadow-xs space-y-6">
         <!-- Quick picks: the ingredients our published recipes use most -->
-        @if (count($quickPantry))
+        @if ($quickPantry->isNotEmpty())
         <div class="space-y-2">
             <span class="text-xs font-bold uppercase tracking-wider text-[#686868] block">
-                Quick Select Common Kitchen Ingredients
+                Quick Select Popular Ingredients
             </span>
             <div class="flex flex-wrap gap-2">
-                @foreach ($quickPantry as $slug => $label)
+                @foreach ($quickPantry as $pick)
                     @php
-                        $isSelected = $selectedIngredients->contains('slug', $slug);
+                        $isSelected = $pick['selected'];
+                        $label = $pick['label'];
                     @endphp
                     <button type="button"
-                            wire:click="toggleQuick('{{ $slug }}')"
+                            wire:key="quick-{{ $pick['type'] }}-{{ $pick['key'] }}"
+                            @if ($pick['type'] === 'ingredient') wire:click="toggleQuick('{{ $pick['key'] }}')" @else wire:click="toggleQuickProduct({{ $pick['key'] }})" @endif
                             class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 {{ $isSelected ? 'bg-[#111111] text-white shadow-xs' : 'bg-[#FAFAFA] border border-[#EEEEEE] text-[#111111] hover:border-[#111111]' }}">
                         @if ($isSelected)
                             <svg class="w-3.5 h-3.5 text-[#007D49]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -77,18 +79,18 @@
             <div class="relative">
                 <input type="text"
                        wire:model.live.debounce.250ms="search"
-                       placeholder="e.g. Stockfish, Zobo Leaves, Ginger, Hibiscus..."
+                       placeholder="e.g. Plantain, Egusi, Stockfish, Rice, Ginger..."
                        class="w-full pl-10 pr-4 py-3 rounded-2xl border border-[#EEEEEE] bg-[#FAFAFA] text-sm text-[#111111] placeholder-[#686868] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20 focus:border-[#DF2600]">
                 <svg class="w-4 h-4 text-[#686868] absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
 
-            @if ($searchResults->isEmpty() && strlen(trim($search)) >= 2)
-                <p class="mt-2 text-xs text-[#686868]" role="status">No ingredient called &ldquo;{{ trim($search) }}&rdquo; yet. Try another name, like the one on the packet.</p>
+            @if ($searchResults->isEmpty() && $productResults->isEmpty() && strlen(trim($search)) >= 2)
+                <p class="mt-2 text-xs text-[#686868]" role="status">Nothing in our store or ingredient list is called &ldquo;{{ trim($search) }}&rdquo;. Try another name, like the one on the packet.</p>
             @endif
 
-            @if ($searchResults->isNotEmpty())
+            @if ($searchResults->isNotEmpty() || $productResults->isNotEmpty())
                 <div class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EEEEEE] rounded-2xl shadow-xl z-30 max-h-56 overflow-y-auto divide-y divide-[#EEEEEE]">
                     @foreach ($searchResults as $res)
                         <div class="p-3 hover:bg-[#FAFAFA] flex items-center justify-between gap-2">
@@ -106,16 +108,30 @@
                             </button>
                         </div>
                     @endforeach
+                    @foreach ($productResults as $prod)
+                        <div wire:key="prod-{{ $prod->id }}" class="p-3 hover:bg-[#FAFAFA] flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-[#111111] block">{{ $prod->localized_name }}</span>
+                                <span class="text-[10px] text-[#686868] block">{{ __('In our store') }}</span>
+                            </div>
+                            <button type="button"
+                                    wire:click="addProduct({{ $prod->id }})"
+                                    style="background-color: #007D49;"
+                                    class="px-3 py-1 rounded-xl text-white text-xs font-extrabold hover:opacity-90 shrink-0">
+                                + Add
+                            </button>
+                        </div>
+                    @endforeach
                 </div>
             @endif
         </div>
 
         <!-- Selected Ingredients Tray -->
-        @if ($selectedIngredients->isNotEmpty())
+        @if ($selectedIngredients->isNotEmpty() || $selectedProducts->isNotEmpty())
             <div class="pt-4 border-t border-[#EEEEEE] space-y-2">
                 <div class="flex items-center justify-between text-xs">
                     <span class="font-bold text-[#111111]">
-                        Your Selected Pantry ({{ $selectedIngredients->count() }})
+                        Your Selected Pantry ({{ $selectedIngredients->count() + $selectedProducts->count() }})
                     </span>
                     <button type="button" wire:click="clearAll" class="text-xs text-[#DF2600] font-bold hover:underline">
                         Clear all
@@ -133,7 +149,16 @@
                             </button>
                         </span>
                     @endforeach
+                    @foreach ($selectedProducts as $prod)
+                        <span wire:key="sel-prod-{{ $prod->id }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF0EC] text-[#DF2600] text-xs font-bold border border-[#DF2600]/20">
+                            {{ $prod->localized_name }}
+                            <button type="button" wire:click="removeProduct({{ $prod->id }})" class="hover:text-[#111111] ml-0.5">&times;</button>
+                        </span>
+                    @endforeach
                 </div>
+                @if ($selectedProducts->isNotEmpty())
+                    <p class="text-[11px] text-[#686868]">{{ __('We do not have a recipe that uses some of these yet, so they are kept in your pantry but cannot match a dish for now.') }}</p>
+                @endif
             </div>
         @endif
     </div>
@@ -270,10 +295,10 @@
                     </div>
                 @endforeach
             </div>
-        @elseif (! empty($pantryIngredientIds))
+        @elseif (! empty($pantryIngredientIds) || ! empty($pantryProductIds))
             <div class="p-12 text-center bg-white rounded-3xl border border-[#EEEEEE] space-y-2">
                 <h3 class="text-base font-extrabold text-[#111111]">No matching recipes found</h3>
-                <p class="text-xs text-[#686868]">Try selecting common ingredients like Rice, Palm Oil, or Beef above to find recipes.</p>
+                <p class="text-xs text-[#686868]">We have no recipe for these yet. Try adding another ingredient, or <a href="{{ route('shop') }}" class="underline font-bold text-[#111111]">browse the store</a> for ideas.</p>
             </div>
         @elseif (! $hasRecipes)
             <div class="p-12 text-center bg-white rounded-3xl border border-dashed border-[#EEEEEE] space-y-2">

@@ -153,11 +153,12 @@ test('the low stock filter finds products at or under the threshold, in stock on
 
 test('Clear filters is in reach on a phone: beside the filter toggle once a filter is on', function () {
     $off = Livewire::test(ProductListing::class)->html();
-    // Nothing to clear yet: only the in-panel button (inside the collapsed panel) exists.
+    // Nothing to clear yet: only the in-panel button exists.
     expect(substr_count($off, 'wire:click="clearFilters"'))->toBe(1);
 
+    // With a filter on: phone button beside the toggle, desktop title-row button, and the in-panel button.
     $on = Livewire::test(ProductListing::class)->set('availability', 'low-stock')->html();
-    expect(substr_count($on, 'wire:click="clearFilters"'))->toBe(2)
+    expect(substr_count($on, 'wire:click="clearFilters"'))->toBe(3)
         ->and($on)->toContain('sticky bottom-0');
 
     Livewire::test(ProductListing::class)->set('availability', 'low-stock')->call('clearFilters')->assertSet('availability', '');
@@ -224,26 +225,47 @@ test('a country page address opens the same tab', function () {
 
 // 5. Cook With What I Have ----------------------------------------------------------
 
-test('the pantry page offers real ingredients to pick, finds them by search and matches recipes', function () {
+test('the pantry page lets shoppers pick from everything we stock, not only from published recipes', function () {
     $rice = Ingredient::create(['name' => 'Long Grain Rice', 'slug' => 'long-grain-rice', 'status' => 'active', 'is_pantry_staple' => false]);
-    $stock = Ingredient::create(['name' => 'Stockfish Head', 'slug' => 'stockfish-head', 'status' => 'active', 'is_pantry_staple' => false]);
     $recipe = fbRecipe('Rice Dish', null);
     RecipeIngredient::create(['recipe_id' => $recipe->id, 'ingredient_id' => $rice->id, 'role' => 'required', 'people_per_pack' => 4, 'sort_order' => 0]);
+    $indomie = Product::where('slug', 'indomie')->firstOrFail();
 
-    $page = Livewire::test(CookWithWhatIHave::class)
-        ->assertSee('Long Grain Rice');           // a one-tap pick built from the published recipes
+    $page = Livewire::test(CookWithWhatIHave::class);
 
-    // Unused ingredients are not offered as picks, but they can be searched for.
-    expect($page->viewData('quickPantry'))->toHaveKey('long-grain-rice')->not->toHaveKey('stockfish-head');
+    // Searching finds store products no recipe uses, whatever the capitals typed.
+    $page->set('search', 'INDOMIE')->assertSee($indomie->name)->assertSee('In our store');
+    expect($page->viewData('productResults')->pluck('id'))->toContain($indomie->id);
 
-    $page->set('search', 'stock')->assertSee('Stockfish Head')
-        ->call('addIngredient', $stock->id)
-        ->assertSet('pantryIngredientIds', [$stock->id]);
+    // Such a product is kept in the pantry even though no recipe knows it yet.
+    $page->call('addProduct', $indomie->id)
+        ->assertSet('pantryProductIds', [$indomie->id])->assertSet('pantryIngredientIds', [])
+        ->assertSee('We do not have a recipe that uses some of these yet')->assertSee('No matching recipes found');
 
-    $page->call('toggleQuick', 'long-grain-rice')->assertSet('pantryIngredientIds', [$stock->id, $rice->id]);
+    // An ingredient that is linked to a product (or named in it) is used for matching recipes.
+    $rice->options()->create(['product_variation_id' => fbVariation('indomie'), 'rank' => 1, 'pack_factor' => 1]);
+    $page->call('clearAll')->call('addProduct', $indomie->id)->assertSet('pantryIngredientIds', [$rice->id]);
     expect($page->viewData('matches')->pluck('recipe.name')->all())->toContain('Rice Dish');
 
-    $page->set('search', 'nothinglikethis')->assertSee('No ingredient called');
+    // Typed ingredients still work, and a search with no answer says so.
+    $page->call('clearAll')->set('search', 'long grain')->assertSee('Long Grain Rice')
+        ->call('addIngredient', $rice->id)->assertSet('pantryIngredientIds', [$rice->id]);
+    $page->set('search', 'nothinglikethis')->assertSee('Nothing in our store or ingredient list');
+});
+
+test('the pantry quick picks come from the store, even when no recipe is published', function () {
+    Product::where('slug', 'indomie')->update(['bestseller_rank' => 1]);
+
+    $picks = Livewire::test(CookWithWhatIHave::class)->viewData('quickPantry');
+
+    expect($picks->pluck('label')->all())->toContain(Product::where('slug', 'indomie')->value('name'));
+});
+
+test('a product whose name contains a recipe ingredient is matched to it', function () {
+    $ingredient = Ingredient::create(['name' => 'Indomie', 'slug' => 'indomie', 'status' => 'active', 'is_pantry_staple' => false]);
+    $product = Product::where('slug', 'indomie')->firstOrFail();
+
+    Livewire::test(CookWithWhatIHave::class)->call('addProduct', $product->id)->assertSet('pantryIngredientIds', [$ingredient->id]);
 });
 
 test('with nothing published the pantry page says so instead of looking broken', function () {

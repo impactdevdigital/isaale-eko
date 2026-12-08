@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Faq;
 use App\Models\Setting;
 use App\Models\StoreHour;
 use App\Support\Delivery;
@@ -37,7 +38,11 @@ class InfoPageController extends Controller
 
     public function faqs(): View
     {
-        return view('store.faqs', $this->facts());
+        $facts = $this->facts();
+
+        return view('store.faqs', $facts + [
+            'faqs' => Faq::listed()->get()->map(fn (Faq $f) => [$f->localizedQuestion(), $f->localizedAnswer($facts)]),
+        ]);
     }
 
     /** @return array<string, mixed> */

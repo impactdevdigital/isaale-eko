@@ -168,6 +168,7 @@ class RecipeDetail extends Component
             'description' => Str::limit(strip_tags((string) $description), 500),
             'image' => $image ? [Seo::absolute($image)] : null,
             'author' => ['@type' => 'Organization', 'name' => Seo::SITE_NAME],
+            'recipeCategory' => $recipe->course ? (config('kitchen.courses')[$recipe->course] ?? null) : null,
             'recipeCuisine' => $recipe->country?->name ?? $recipe->cuisine,
             'recipeYield' => $recipe->base_servings ? $recipe->base_servings.' servings' : null,
             'prepTime' => $recipe->prep_minutes ? 'PT'.$recipe->prep_minutes.'M' : null,

@@ -57,6 +57,8 @@ class RecipesManager extends Component
     public string $title = '';
     public string $slug = '';
     public string $cuisine = 'west_african';
+
+    public string $course = '';
     public int $base_servings = 4;
     public ?int $prep_minutes = 45;
     public ?int $duration_minutes = 45;
@@ -227,6 +229,7 @@ class RecipesManager extends Component
         $this->title = '';
         $this->slug = '';
         $this->cuisine = 'west_african';
+        $this->course = '';
         $this->base_servings = 4;
         $this->prep_minutes = 45;
         $this->duration_minutes = 45;
@@ -259,6 +262,7 @@ class RecipesManager extends Component
         $this->title = $recipe->title ?: $recipe->name;
         $this->slug = $recipe->slug;
         $this->cuisine = $recipe->cuisine ?? 'west_african';
+        $this->course = (string) $recipe->course;
         $this->base_servings = $recipe->base_servings ?: 4;
         $this->prep_minutes = $recipe->prep_minutes ?: $recipe->duration_minutes ?: 45;
         $this->duration_minutes = $recipe->duration_minutes ?: $this->prep_minutes;
@@ -388,6 +392,7 @@ class RecipesManager extends Component
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:recipes,slug,'.($this->editingRecipeId ?? 'NULL'),
             'cuisine' => 'required|string',
+            'course' => ['nullable', 'string', 'in:'.implode(',', array_keys(config('kitchen.courses', [])))],
             'base_servings' => 'required|integer|min:1|max:20',
             'prep_minutes' => 'nullable|integer|min:1|max:480',
             'steps' => 'nullable|string',
@@ -425,6 +430,7 @@ class RecipesManager extends Component
             'title' => trim($this->name),
             'slug' => Str::slug($this->slug ?: $this->name),
             'cuisine' => $this->cuisine,
+            'course' => $this->course ?: null,
             'base_servings' => $this->base_servings,
             'prep_minutes' => $this->prep_minutes ?: $this->duration_minutes,
             'duration_minutes' => $this->duration_minutes ?: $this->prep_minutes,
@@ -825,6 +831,7 @@ class RecipesManager extends Component
             'uploadedPhotos' => $this->uploadedPhotos(),
             'linkedIngredientIds' => IngredientProduct::whereIn('ingredient_id', collect($this->recipeIngredients)->pluck('ingredient_id'))->pluck('ingredient_id')->unique()->all(),
             'cuisines' => config('kitchen.cuisines', []),
+            'courses' => config('kitchen.courses', []),
             'counts' => $counts,
             'presets' => self::PRESET_RECIPES,
         ])->layout('layouts.admin', ['title' => 'Kitchen Desk & Recipes Engine']);

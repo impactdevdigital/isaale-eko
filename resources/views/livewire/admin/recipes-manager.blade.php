@@ -629,6 +629,18 @@
                                         </select>
                                         @error('cuisine') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
                                     </div>
+
+                                    <div>
+                                        <label class="block text-xs font-bold text-[#111111] mb-1">Course (type of dish)</label>
+                                        <select wire:model="course" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs font-semibold text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20">
+                                            <option value="">Not set</option>
+                                            @foreach ($courses as $cKey => $cLabel)
+                                                <option value="{{ $cKey }}">{{ $cLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                        <p class="mt-1 text-[11px] text-[#686868]">Helps Google show this recipe in search.</p>
+                                        @error('course') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                    </div>
                                 </div>
 
                                 <!-- Servings & Prep Time -->

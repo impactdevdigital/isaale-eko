@@ -16,43 +16,27 @@
 @endphp
 
 @if (\App\Models\Setting::get('marquee_enabled', 'yes') === 'yes' && $messages->isNotEmpty())
-    <div x-data="{
-            i: 0,
-            n: {{ $messages->count() }},
-            timer: null,
-            paused: false,
-            start() {
-                if (this.n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                this.timer = setInterval(() => { if (! this.paused && ! document.hidden) this.i = (this.i + 1) % this.n; }, 5000);
-            },
-            stop() { clearInterval(this.timer); },
-            destroy() { this.stop(); }
-         }"
-         x-init="start()"
-         @mouseenter="paused = true" @mouseleave="paused = false" @focusin="paused = true" @focusout="paused = false"
-         role="region" aria-roledescription="carousel" aria-label="{{ __('Announcements') }}"
-         class="bg-brand-yellow text-ink">
-        <div class="page-container relative flex h-9 items-center justify-center">
-            @foreach ($messages as $k => $m)
-                <div x-show="i === {{ $k }}" @if (! $loop->first) x-cloak @endif
-                     x-transition:enter="transition-opacity duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                     class="absolute inset-x-0 flex items-center justify-center px-10 text-center text-[12px] leading-4 font-extrabold md:text-[13px]">
-                    @if ($m['url'])
-                        <a href="{{ $m['url'] }}" class="line-clamp-2 underline-offset-2 hover:underline md:line-clamp-1">{{ $m['text'] }}</a>
-                    @else
-                        <span class="line-clamp-2 md:line-clamp-1">{{ $m['text'] }}</span>
-                    @endif
+    @php
+        // About 14 seconds per message keeps the speed readable without feeling busy.
+        $duration = max(28, $messages->count() * 14);
+    @endphp
+    {{-- Continuous horizontal ticker. Pure CSS (no timers), pauses on hover/focus, static when reduced motion is on. --}}
+    <div class="ticker overflow-hidden bg-brand-yellow text-ink" role="region" aria-label="{{ __('Announcements') }}">
+        <div class="ticker-track h-9 items-center" style="--ticker-duration: {{ $duration }}s">
+            @foreach ([false, true] as $copy)
+                <div class="flex min-w-[100vw] shrink-0 items-center justify-around" @if ($copy) aria-hidden="true" @endif>
+                    @foreach ($messages as $m)
+                        <span class="flex items-center whitespace-nowrap px-10 text-[12px] leading-4 font-extrabold md:text-[13px]">
+                            @if ($m['url'])
+                                <a href="{{ $m['url'] }}" @if ($copy) tabindex="-1" @endif class="underline-offset-2 hover:underline">{{ $m['text'] }}</a>
+                            @else
+                                {{ $m['text'] }}
+                            @endif
+                            <span class="ml-20 inline-block size-1.5 rounded-full bg-ink/40" aria-hidden="true"></span>
+                        </span>
+                    @endforeach
                 </div>
             @endforeach
-
-            @if ($messages->count() > 1)
-                <button type="button" @click="i = (i - 1 + n) % n" class="absolute left-0 flex size-9 items-center justify-center md:left-2" aria-label="{{ __('Previous message') }}">
-                    <x-store.icon name="arrow-left" class="size-3.5" />
-                </button>
-                <button type="button" @click="i = (i + 1) % n" class="absolute right-0 flex size-9 items-center justify-center md:right-2" aria-label="{{ __('Next message') }}">
-                    <x-store.icon name="chevron-right" class="size-3.5" />
-                </button>
-            @endif
         </div>
     </div>
 @endif

@@ -18,13 +18,21 @@
 </head>
 <body class="h-full font-sans antialiased text-[#111111] bg-[#FAFAFA]" x-data="{ mobileNavOpen: false }">
     @php
-        $sidebarActiveOrders = \App\Models\Order::whereIn('status', [\App\Models\Order::STATUS_PLACED, \App\Models\Order::STATUS_PAID])
-            ->where(fn ($q) => $q->whereNull('fulfilment_status')->orWhere('fulfilment_status', '!=', \App\Models\Order::FULFILMENT_COMPLETED))
-            ->count();
-        $sidebarOpenIssues = \App\Models\OrderIssue::whereIn('status', [\App\Models\OrderIssue::STATUS_NEW, \App\Models\OrderIssue::STATUS_REVIEWING, \App\Models\OrderIssue::STATUS_AWAITING_CUSTOMER, \App\Models\OrderIssue::STATUS_AWAITING_RETURN])->count();
-        $sidebarCategoriesCount = \App\Models\Category::count();
-        $sidebarRecipesCount = \App\Models\Recipe::count();
-        $sidebarPendingComments = \App\Models\StoryComment::where('status', 'pending')->count();
+        // Sidebar badge counts: cached for 20 seconds so every admin page does not repeat five count queries.
+        $sidebar = \Illuminate\Support\Facades\Cache::remember('admin.sidebar.counts', 20, fn () => [
+            'orders' => \App\Models\Order::whereIn('status', [\App\Models\Order::STATUS_PLACED, \App\Models\Order::STATUS_PAID])
+                ->where(fn ($q) => $q->whereNull('fulfilment_status')->orWhere('fulfilment_status', '!=', \App\Models\Order::FULFILMENT_COMPLETED))
+                ->count(),
+            'issues' => \App\Models\OrderIssue::whereIn('status', [\App\Models\OrderIssue::STATUS_NEW, \App\Models\OrderIssue::STATUS_REVIEWING, \App\Models\OrderIssue::STATUS_AWAITING_CUSTOMER, \App\Models\OrderIssue::STATUS_AWAITING_RETURN])->count(),
+            'categories' => \App\Models\Category::count(),
+            'recipes' => \App\Models\Recipe::count(),
+            'comments' => \App\Models\StoryComment::where('status', 'pending')->count(),
+        ]);
+        $sidebarActiveOrders = $sidebar['orders'];
+        $sidebarOpenIssues = $sidebar['issues'];
+        $sidebarCategoriesCount = $sidebar['categories'];
+        $sidebarRecipesCount = $sidebar['recipes'];
+        $sidebarPendingComments = $sidebar['comments'];
         $isManager = auth()->user()?->isManager();
         $adminName = auth()->user()->name ?? 'Staff';
         $initials = strtoupper(substr($adminName, 0, 2));
@@ -61,7 +69,7 @@
              class="relative flex-1 w-full max-w-[300px] bg-white flex flex-col justify-between shadow-2xl z-10">
             <!-- Brand Header & Close button -->
             <div class="p-5 border-b border-[#EEEEEE] flex items-center justify-between bg-white">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3" @click="mobileNavOpen = false">
+                <a href="{{ route('admin.dashboard') }}" wire:navigate class="flex items-center gap-3" @click="mobileNavOpen = false">
                     <img src="{{ asset('images/logo-small.svg') }}" alt="Ìsàlèè Èkó" class="h-9 w-auto">
                     <div>
                         <span class="block text-sm font-extrabold tracking-tight text-[#111111]">Ìsàlèè Èkó</span>
@@ -84,7 +92,7 @@
             <nav class="flex-1 p-4 space-y-5 overflow-y-auto" style="-webkit-overflow-scrolling: touch;">
                 <!-- Group: Executive Command -->
                 <div>
-                    <a href="{{ route('admin.dashboard') }}" 
+                    <a href="{{ route('admin.dashboard') }}" wire:navigate 
                        @click="mobileNavOpen = false"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                         <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -100,7 +108,7 @@
                         Fulfillment & Operations
                     </h3>
                     <div class="mt-1.5 space-y-1">
-                        <a href="{{ route('admin.orders') }}" 
+                        <a href="{{ route('admin.orders') }}" wire:navigate 
                            @click="mobileNavOpen = false"
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.orders') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
@@ -116,7 +124,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.issues') }}" 
+                        <a href="{{ route('admin.issues') }}" wire:navigate 
                            @click="mobileNavOpen = false"
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.issues') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
@@ -141,7 +149,7 @@
                         Catalog & Content
                     </h3>
                     <div class="mt-1.5 space-y-1">
-                        <a href="{{ route('admin.products') }}" 
+                        <a href="{{ route('admin.products') }}" wire:navigate 
                            @click="mobileNavOpen = false"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.products') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -150,7 +158,7 @@
                             Products & Inventory
                         </a>
 
-                        <a href="{{ route('admin.categories') }}" 
+                        <a href="{{ route('admin.categories') }}" wire:navigate 
                            @click="mobileNavOpen = false"
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.categories') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
@@ -166,7 +174,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.recipes') }}" 
+                        <a href="{{ route('admin.recipes') }}" wire:navigate 
                            @click="mobileNavOpen = false"
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.recipes') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
@@ -182,7 +190,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.stories') }}"
+                        <a href="{{ route('admin.stories') }}" wire:navigate
                            @click="mobileNavOpen = false"
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.stories') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
@@ -198,7 +206,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.banners') }}"
+                        <a href="{{ route('admin.banners') }}" wire:navigate
                            @click="mobileNavOpen = false"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.banners') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -207,7 +215,7 @@
                             Homepage Banners
                         </a>
 
-                        <a href="{{ route('admin.reviews') }}"
+                        <a href="{{ route('admin.reviews') }}" wire:navigate
                            @click="mobileNavOpen = false"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.reviews') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -216,13 +224,22 @@
                             Customer Reviews
                         </a>
 
-                        <a href="{{ route('admin.countries') }}"
+                        <a href="{{ route('admin.countries') }}" wire:navigate
                            @click="mobileNavOpen = false"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.countries') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             Countries
+                        </a>
+
+                        <a href="{{ route('admin.faqs') }}" wire:navigate
+                           @click="mobileNavOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.faqs') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
+                            <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            FAQs
                         </a>
                     </div>
                 </div>
@@ -234,7 +251,7 @@
                     </h3>
                     <div class="mt-1.5 space-y-1">
                         @if ($isManager)
-                            <a href="{{ route('admin.analytics') }}"
+                            <a href="{{ route('admin.analytics') }}" wire:navigate
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.analytics') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -243,7 +260,7 @@
                             Analytics
                             </a>
 
-                            <a href="{{ route('admin.promotions') }}"
+                            <a href="{{ route('admin.promotions') }}" wire:navigate
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.promotions') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -252,7 +269,7 @@
                             Promotions
                             </a>
 
-                            <a href="{{ route('admin.loyalty') }}" 
+                            <a href="{{ route('admin.loyalty') }}" wire:navigate 
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.loyalty') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -261,7 +278,7 @@
                             Loyalty
                             </a>
 
-                            <a href="{{ route('admin.newsletter') }}"
+                            <a href="{{ route('admin.newsletter') }}" wire:navigate
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.newsletter') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -270,7 +287,7 @@
                             Newsletter
                             </a>
 
-                            <a href="{{ route('admin.payments') }}" 
+                            <a href="{{ route('admin.payments') }}" wire:navigate
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.payments') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -280,7 +297,7 @@
                             </a>
                         @endif
 
-                        <a href="{{ route('admin.hours') }}" 
+                        <a href="{{ route('admin.hours') }}" wire:navigate 
                         @click="mobileNavOpen = false"
                         class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.hours') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                         <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -290,7 +307,7 @@
                         </a>
 
                         @if ($isManager)
-                            <a href="{{ route('admin.staff') }}" 
+                            <a href="{{ route('admin.staff') }}" wire:navigate 
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.staff') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -299,7 +316,7 @@
                             Staff & Access
                             </a>
 
-                            <a href="{{ route('admin.settings') }}" 
+                            <a href="{{ route('admin.settings') }}" wire:navigate 
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.settings') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -387,7 +404,7 @@
         <aside class="hidden lg:flex w-72 bg-white border-r border-[#EEEEEE] flex-col shrink-0 min-h-screen sticky top-0 h-screen">
             <!-- Brand Header -->
             <div class="p-6 border-b border-[#EEEEEE] flex items-center justify-between">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
+                <a href="{{ route('admin.dashboard') }}" wire:navigate class="flex items-center gap-3">
                     <img src="{{ asset('images/logo-small.svg') }}" alt="Ìsàlèè Èkó" class="h-10 w-auto">
                     <div>
                         <span class="block text-base font-extrabold tracking-tight text-[#111111]">Ìsàlèè Èkó</span>
@@ -402,7 +419,7 @@
             <nav class="flex-1 p-4 space-y-6 overflow-y-auto">
                 <!-- Group: Executive Command -->
                 <div>
-                    <a href="{{ route('admin.dashboard') }}" 
+                    <a href="{{ route('admin.dashboard') }}" wire:navigate 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                         <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
@@ -417,7 +434,7 @@
                         Fulfillment & Operations
                     </h3>
                     <div class="mt-2 space-y-1">
-                        <a href="{{ route('admin.orders') }}" 
+                        <a href="{{ route('admin.orders') }}" wire:navigate 
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.orders') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -432,7 +449,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.issues') }}" 
+                        <a href="{{ route('admin.issues') }}" wire:navigate 
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.issues') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -456,7 +473,7 @@
                         Catalog & Content
                     </h3>
                     <div class="mt-2 space-y-1">
-                        <a href="{{ route('admin.products') }}" 
+                        <a href="{{ route('admin.products') }}" wire:navigate 
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.products') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -464,7 +481,7 @@
                             Products & Inventory
                         </a>
 
-                        <a href="{{ route('admin.categories') }}" 
+                        <a href="{{ route('admin.categories') }}" wire:navigate 
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.categories') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -479,7 +496,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.recipes') }}" 
+                        <a href="{{ route('admin.recipes') }}" wire:navigate 
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.recipes') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -494,7 +511,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.stories') }}"
+                        <a href="{{ route('admin.stories') }}" wire:navigate
                            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.stories') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <span class="flex items-center gap-3">
                                 <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -509,7 +526,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.banners') }}"
+                        <a href="{{ route('admin.banners') }}" wire:navigate
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.banners') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -517,7 +534,7 @@
                             Homepage Banners
                         </a>
 
-                        <a href="{{ route('admin.reviews') }}"
+                        <a href="{{ route('admin.reviews') }}" wire:navigate
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.reviews') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
@@ -525,12 +542,20 @@
                             Customer Reviews
                         </a>
 
-                        <a href="{{ route('admin.countries') }}"
+                        <a href="{{ route('admin.countries') }}" wire:navigate
                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.countries') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             Countries
+                        </a>
+
+                        <a href="{{ route('admin.faqs') }}" wire:navigate
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.faqs') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
+                            <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            FAQs
                         </a>
 
                         <div class="flex items-center justify-between px-3 py-2.5 text-sm font-medium text-[#686868] opacity-60">
@@ -552,7 +577,7 @@
                     </h3>
                     <div class="mt-2 space-y-1">
                         @if ($isManager)
-                            <a href="{{ route('admin.analytics') }}"
+                            <a href="{{ route('admin.analytics') }}" wire:navigate
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.analytics') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -560,7 +585,7 @@
                             Analytics
                             </a>
 
-                            <a href="{{ route('admin.promotions') }}"
+                            <a href="{{ route('admin.promotions') }}" wire:navigate
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.promotions') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
@@ -568,7 +593,7 @@
                             Promotions
                             </a>
 
-                            <a href="{{ route('admin.loyalty') }}" 
+                            <a href="{{ route('admin.loyalty') }}" wire:navigate 
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.loyalty') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
@@ -576,7 +601,7 @@
                             Loyalty
                             </a>
 
-                            <a href="{{ route('admin.newsletter') }}"
+                            <a href="{{ route('admin.newsletter') }}" wire:navigate
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.newsletter') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -584,7 +609,7 @@
                             Newsletter
                             </a>
 
-                            <a href="{{ route('admin.payments') }}" 
+                            <a href="{{ route('admin.payments') }}" wire:navigate
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.payments') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
@@ -593,7 +618,7 @@
                             </a>
                         @endif
 
-                        <a href="{{ route('admin.hours') }}" 
+                        <a href="{{ route('admin.hours') }}" wire:navigate 
                         class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.hours') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                         <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -602,7 +627,7 @@
                         </a>
 
                         @if ($isManager)
-                            <a href="{{ route('admin.staff') }}" 
+                            <a href="{{ route('admin.staff') }}" wire:navigate 
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.staff') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -610,7 +635,7 @@
                             Staff & Access
                             </a>
 
-                            <a href="{{ route('admin.settings') }}" 
+                            <a href="{{ route('admin.settings') }}" wire:navigate 
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.settings') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -659,7 +684,7 @@
                         @endif
                     </button>
 
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
+                    <a href="{{ route('admin.dashboard') }}" wire:navigate class="flex items-center gap-2.5">
                         <img src="{{ asset('images/logo-small.svg') }}" alt="Ìsàlèè Èkó" class="h-8 w-auto">
                         <span class="text-sm font-black tracking-tight text-[#111111]">Ìsàlèè Èkó</span>
                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#FFF0EC] text-[#DF2600]">
@@ -670,7 +695,7 @@
 
                 <div class="flex items-center gap-2">
                     @if ($sidebarActiveOrders > 0)
-                        <a href="{{ route('admin.orders') }}"
+                        <a href="{{ route('admin.orders') }}" wire:navigate
                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#FFF0EC] text-[#DF2600]">
                             <span class="w-1.5 h-1.5 rounded-full bg-[#DF2600] animate-pulse"></span>
                             <span>{{ $sidebarActiveOrders }}</span>

@@ -155,8 +155,8 @@ class RecipeDetail extends Component
             ->type('article')
             ->canonical(route('kitchen.recipe', $recipe));
 
-        $ingredients = $recipe->ingredients()->get()
-            ->map(fn ($i) => trim(collect([$i->quantity ?? null, $i->unit ?? null, $i->name ?? null])->filter()->implode(' ')))
+        $ingredients = $recipe->ingredients->sortBy('sort_order')
+            ->map(fn ($ri) => trim((string) $ri->ingredient?->name.($ri->note ? ' ('.$ri->note.')' : '')))
             ->filter()->values();
         if ($ingredients->isEmpty()) {
             $ingredients = $recipe->products()->get()->map(fn ($p) => $p->localized_name)->values();

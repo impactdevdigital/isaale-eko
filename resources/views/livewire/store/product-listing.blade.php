@@ -70,7 +70,13 @@
                 </div>
 
                 <div x-show="filtersOpen" x-cloak class="mt-4 max-h-[60vh] overflow-y-auto overscroll-contain lg:mt-0 lg:!block lg:max-h-none lg:overflow-visible">
-                    <p class="hidden pb-8 text-[14px] leading-[18px] font-bold lg:block">{{ __('Filter products') }}</p>
+                    {{-- Desktop: the title and Clear all sit together at the top, so it never scrolls out of sight --}}
+                    <div class="sticky top-0 z-10 -mx-1 hidden items-center justify-between gap-2 bg-surface px-1 pb-6 lg:flex">
+                        <p class="text-[14px] leading-[18px] font-bold">{{ __('Filter products') }}</p>
+                        @if ($this->hasFilters())
+                            <button type="button" wire:click="clearFilters" class="shrink-0 rounded-full border-2 border-ink px-3 py-1 text-[13px] font-extrabold leading-4 transition-colors hover:bg-ink hover:text-white">{{ __('Clear all filters') }}</button>
+                        @endif
+                    </div>
 
                     @if ($categoryTree->isNotEmpty())
                         <x-store.filter-group title="Category">
@@ -107,8 +113,8 @@
                         <x-store.filter-option name="availability" value="out-of-stock" :label="__('Out of stock')" />
                     </x-store.filter-group>
 
-                    <div class="sticky bottom-0 -mx-1 mt-7 bg-surface px-1 pt-3 pb-2 lg:static lg:mx-0 lg:p-0">
-                        <button type="button" wire:click="clearFilters" class="w-full rounded-full border-2 border-ink px-4 py-2 text-[16px] leading-6 font-extrabold transition-colors hover:bg-ink hover:text-white lg:w-auto lg:px-2 lg:py-1">{{ __('Clear all filters') }}</button>
+                    <div class="sticky bottom-0 -mx-1 mt-7 bg-surface px-1 pt-3 pb-2">
+                        <button type="button" wire:click="clearFilters" class="w-full rounded-full border-2 border-ink px-4 py-2 text-[16px] leading-6 font-extrabold transition-colors hover:bg-ink hover:text-white">{{ __('Clear all filters') }}</button>
                     </div>
                 </div>
             </aside>

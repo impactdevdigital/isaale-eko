@@ -483,3 +483,79 @@ test('the course chosen in the admin is sent to Google as the recipe category', 
     Livewire::test(RecipesManager::class)->call('editRecipe', $recipe->id)->set('course', '')->call('save');
     expect($recipe->fresh()->course)->toBeNull();
 });
+
+function unlinkedRecipe(array $overrides = []): Recipe
+{
+    $ing = \App\Models\Ingredient::create(['name' => 'Ogbono', 'slug' => 'ogbono-'.uniqid(), 'status' => 'active']);
+    $recipe = Recipe::create($overrides + [
+        'name' => 'Ogbono Soup', 'title' => 'Ogbono Soup', 'slug' => 'ogbono-soup', 'cuisine' => 'nigerian',
+        'steps' => "1. Blend: Grind the ogbono.\n2. Cook: Simmer the soup.", 'base_servings' => 4,
+        'prep_minutes' => 45, 'duration_minutes' => 45, 'status' => Recipe::STATUS_DRAFT,
+    ]);
+    \App\Models\RecipeIngredient::create(['recipe_id' => $recipe->id, 'ingredient_id' => $ing->id, 'role' => 'required', 'people_per_pack' => 4, 'note' => 'ground']);
+
+    return $recipe;
+}
+
+test('a recipe can be published with no store products linked, and still lists its ingredients', function () {
+    $recipe = unlinkedRecipe();
+
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+
+    expect($recipe->fresh()->status)->toBe(Recipe::STATUS_APPROVED);
+    $this->get('/kitchen/ogbono-soup')->assertOk()
+        ->assertSee('Ogbono')->assertSee('ground')
+        ->assertDontSee('Shop the ingredients');
+});
+
+test('links can be added to a published recipe without unpublishing it, and then the shop cards appear', function () {
+    $recipe = unlinkedRecipe();
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $variation = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $ingredient = $recipe->ingredients()->first()->ingredient;
+
+    Livewire::test(RecipesManager::class)
+        ->call('openManageOptions', $ingredient->id)
+        ->set('variationSearchQuery', 'OGBONO')   // capitals do not matter
+        ->assertSee('Ogbono Seeds')
+        ->set('selectedVariationId', $variation->id)
+        ->call('addProductOption')->assertHasNoErrors();
+
+    expect($recipe->fresh()->status)->toBe(Recipe::STATUS_APPROVED);
+    $this->get('/kitchen/ogbono-soup')->assertOk()->assertSee('Shop the ingredients')->assertSee('Ogbono Seeds');
+});
+
+test('the prep time edited in the admin is the one the website shows', function () {
+    $recipe = unlinkedRecipe();
+    $recipe->update(['prep_minutes' => 20, 'duration_minutes' => 45]); // the two had drifted apart
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+    $this->get('/kitchen/ogbono-soup')->assertSee('45 min');
+
+    Livewire::test(RecipesManager::class)->call('editRecipe', $recipe->id)
+        ->assertSet('prep_minutes', 45)            // the editor shows what the site shows
+        ->set('prep_minutes', 25)->call('save')->assertHasNoErrors();
+
+    expect($recipe->fresh()->duration_minutes)->toBe(25)->and($recipe->fresh()->prep_minutes)->toBe(25);
+    $this->get('/kitchen/ogbono-soup')->assertSee('25 min')->assertDontSee('45 min');
+    $this->get('/kitchen')->assertSee('25 min');
+});
+
+test('a description written in several paragraphs is shown as separate paragraphs', function () {
+    $recipe = unlinkedRecipe(['description' => "First paragraph about the soup.\n\nSecond paragraph about the story.\n\n\nThird <b>one</b>."]);
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+
+    $html = $this->get('/kitchen/ogbono-soup')->assertOk()->getContent();
+    expect($html)->toContain('<p>First paragraph about the soup.</p>')
+        ->and($html)->toContain('<p>Second paragraph about the story.</p>')
+        ->and($html)->toContain('<p>Third &lt;b&gt;one&lt;/b&gt;.</p>');
+    expect(Recipe::paragraphs("A\n\nB"))->toBe(['A', 'B'])->and(Recipe::paragraphs(null))->toBe([]);
+});
+
+test('Google gets the real ingredient names in the recipe markup', function () {
+    $recipe = unlinkedRecipe();
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+
+    $this->get('/kitchen/ogbono-soup')->assertSee('"recipeIngredient":["Ogbono (ground)"]', false);
+});

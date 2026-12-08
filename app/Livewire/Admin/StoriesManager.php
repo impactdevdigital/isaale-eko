@@ -291,7 +291,7 @@ class StoriesManager extends Component
         $stories = $this->tab === 'stories'
             ? Story::query()
                 ->withCount(['comments as pending_comments_count' => fn ($q) => $q->where('status', StoryComment::STATUS_PENDING)])
-                ->when(trim($this->search), fn ($q, $term) => $q->where('title', 'like', "%{$term}%"))
+                ->when(trim($this->search), fn ($q, $term) => $q->whereLike('title', "%{$term}%"))
                 ->when($this->typeFilter, fn ($q) => $q->where('type', $this->typeFilter))
                 ->when($this->statusFilter, fn ($q) => $q->where('status', $this->statusFilter))
                 ->latest('published_at')->latest('id')

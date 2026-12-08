@@ -88,6 +88,21 @@ class Recipe extends Model
     }
 
     /**
+     * Text split into paragraphs on blank lines, so long descriptions can be shown as separate
+     * paragraphs. A single line break inside a paragraph is kept.
+     *
+     * @return array<int, string>
+     */
+    public static function paragraphs(?string $text): array
+    {
+        return collect(preg_split('/\R\s*\R/', trim((string) $text)))
+            ->map(fn ($p) => trim($p))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
      * "50 min" / "1 hr 10 min"
      */
     public function durationLabel(): ?string

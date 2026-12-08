@@ -291,12 +291,12 @@ class IssuesDesk extends Component
             ->when($this->search, function ($q) {
                 $term = trim($this->search);
                 $q->where(function ($sub) use ($term) {
-                    $sub->where('reference', 'like', "%{$term}%")
-                        ->orWhere('description', 'like', "%{$term}%")
-                        ->orWhere('contact_name', 'like', "%{$term}%")
-                        ->orWhere('contact_email', 'like', "%{$term}%")
-                        ->orWhere('contact_phone', 'like', "%{$term}%")
-                        ->orWhereHas('order', fn ($o) => $o->where('number', 'like', "%{$term}%")->orWhere('contact_name', 'like', "%{$term}%")->orWhere('contact_phone', 'like', "%{$term}%"));
+                    $sub->whereLike('reference', "%{$term}%")
+                        ->orWhereLike('description', "%{$term}%")
+                        ->orWhereLike('contact_name', "%{$term}%")
+                        ->orWhereLike('contact_email', "%{$term}%")
+                        ->orWhereLike('contact_phone', "%{$term}%")
+                        ->orWhereHas('order', fn ($o) => $o->whereLike('number', "%{$term}%")->orWhereLike('contact_name', "%{$term}%")->orWhereLike('contact_phone', "%{$term}%"));
                 });
             })
             ->when($this->kindFilter, fn ($q) => $q->where('kind', $this->kindFilter))

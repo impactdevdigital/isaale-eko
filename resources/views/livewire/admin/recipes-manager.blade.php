@@ -590,7 +590,7 @@
                                 {{ $editingRecipeId ? 'Edit Recipe: '.$name : 'Create New Kitchen Recipe' }}
                             </h3>
                             <p class="mt-0.5 text-xs text-[#686868]">
-                                Configure recipe culinary instructions and link ingredients to enforce stage gate approval.
+                                Write the recipe and add its ingredients. Linking ingredients to store products is optional and can be done at any time, even after the recipe is published.
                             </p>
                         </div>
                         <button type="button" wire:click="$set('showEditModal', false)" class="text-[#686868] hover:text-[#111111] p-1.5 rounded-lg hover:bg-[#FAFAFA]">
@@ -662,6 +662,7 @@
                                                min="5"
                                                max="480"
                                                class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20 focus:border-[#DF2600]">
+                                        <p class="text-[10px] text-[#686868] mt-1">Shown on the recipe page and cards.</p>
                                         @error('prep_minutes') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
                                     </div>
 
@@ -703,10 +704,10 @@
                                 <div>
                                     <div class="flex items-center justify-between mb-1">
                                         <label class="block text-xs font-bold text-[#111111]">Recipe Description & Cultural Story</label>
-                                        <span class="text-[10px] text-[#686868]">Background history, chef notes & preparation advice</span>
+                                        <span class="text-[10px] text-[#686868]">Press Enter twice to start a new paragraph</span>
                                     </div>
                                     <textarea wire:model="description"
-                                              rows="4"
+                                              rows="8"
                                               placeholder="Share the cultural origins, preparation secrets, regional variations, or serving suggestions for this traditional dish..."
                                               class="w-full px-3.5 py-2.5 rounded-xl border border-[#EEEEEE] bg-[#FAFAFA] text-xs text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DF2600]/20 focus:border-[#DF2600]"></textarea>
                                     @error('description') <span class="text-xs text-[#DF2600] font-semibold mt-1 block">{{ $message }}</span> @enderror
@@ -885,7 +886,7 @@
                                                         <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#EEEEEE] text-[#686868]">Pantry</span>
                                                     @elseif (! in_array($ri['ingredient_id'], $linkedIngredientIds, true))
                                                         <button type="button" wire:click="openManageOptions({{ $ri['ingredient_id'] }})" title="Link store products so customers can buy this ingredient"
-                                                                class="text-[9px] px-1.5 py-0.5 rounded bg-[#FFF0EC] text-[#DF2600] font-bold hover:underline">No shelf link: link products</button>
+                                                                class="text-[9px] px-1.5 py-0.5 rounded bg-[#FFF8E6] text-[#B76E00] font-bold hover:underline">Optional: link store products</button>
                                                     @endif
                                                 </div>
 
@@ -1078,6 +1079,8 @@
                                         </button>
                                     @endforeach
                                 </div>
+                            @elseif (strlen(trim($variationSearchQuery)) >= 2 && ! $selectedVariationId)
+                                <p class="mt-1.5 text-[11px] text-[#686868]">No active store product matches “{{ trim($variationSearchQuery) }}”. Try part of the product name.</p>
                             @endif
                         </div>
 

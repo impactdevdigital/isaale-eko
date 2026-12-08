@@ -51,8 +51,8 @@
             </span>
 
             <form wire:submit="verifyCode" class="mt-6 flex flex-col gap-6"
-                  x-data="{ left: 0, tick() { this.left = Math.max(0, {{ $resendAt }} - Math.floor(Date.now() / 1000)) } }"
-                  x-init="tick(); setInterval(() => tick(), 1000)">
+                  x-data="{ left: 0, timer: null, tick() { this.left = Math.max(0, {{ $resendAt }} - Math.floor(Date.now() / 1000)) }, destroy() { clearInterval(this.timer) } }"
+                  x-init="tick(); timer = setInterval(() => tick(), 1000)">
                 <x-store.otp-input />
 
                 <button type="submit" wire:loading.attr="disabled" class="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-60">Continue</button>

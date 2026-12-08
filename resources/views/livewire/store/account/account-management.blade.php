@@ -92,8 +92,8 @@
                        :subtitle="($changing === 'phone' ? 'We sent an SMS code to ' : 'We sent a code to ').$sentTo.'. Enter it below to continue.'"
                        width="max-w-[420px]">
             <form wire:submit="{{ $isCurrent ? 'verifyCurrent' : 'verifyNew' }}" class="flex flex-col gap-5"
-                  x-data="{ left: 0, tick() { this.left = Math.max(0, {{ $resendAt }} - Math.floor(Date.now() / 1000)) } }"
-                  x-init="tick(); setInterval(() => tick(), 1000)">
+                  x-data="{ left: 0, timer: null, tick() { this.left = Math.max(0, {{ $resendAt }} - Math.floor(Date.now() / 1000)) }, destroy() { clearInterval(this.timer) } }"
+                  x-init="tick(); timer = setInterval(() => tick(), 1000)">
                 <x-store.otp-input wire:key="otp-{{ $modal }}" />
                 <div>
                     <p x-show="left > 0" class="text-body text-grayscale-80">Resend code in <span x-text="`00:${String(left).padStart(2, '0')}`"></span></p>

@@ -93,11 +93,38 @@ class StaffManager extends Component
     {
         $this->validate([
             'create_name' => 'required|string|max:255',
-            'create_email' => 'required|email|max:255|unique:users,email',
+            'create_email' => 'required|email|max:255',
             'create_phone' => 'nullable|string|max:25',
             'create_role' => 'required|in:manager,associate',
             'create_password' => 'required|string|min:6',
         ]);
+
+        $email = strtolower(trim($this->create_email));
+        $existing = User::whereRaw('lower(email) = ?', [$email])->first();
+
+        if ($existing) {
+            if ($existing->is_admin) {
+                $this->addError('create_email', $existing->is_active
+                    ? 'This email is already on the staff list.'
+                    : 'This email belongs to a deactivated staff member. Open them in the list and use Edit to reactivate them.');
+
+                return;
+            }
+
+            // A shopper account already uses this email. Give that same account staff access
+            // (they keep their own password) once its email address has been verified.
+            if (! $existing->email_verified_at) {
+                $this->addError('create_email', 'A shopper account with this email exists but its email address was never verified, so it cannot be made staff.');
+
+                return;
+            }
+
+            $existing->update(['is_admin' => true, 'is_active' => true, 'role' => $this->create_role]);
+            $this->showCreateModal = false;
+            session()->flash('success', "\"{$existing->name}\" already had a shopper account with this email, so it now has staff access. They sign in to the Admin App with their existing password.");
+
+            return;
+        }
 
         $user = User::create([
             'name' => trim($this->create_name),

@@ -249,3 +249,52 @@ test('artisan command staff:create registers an emergency staff user', function 
     expect($user->is_active)->toBeTrue();
     expect(Hash::check('ArtisanPass123!', $user->password))->toBeTrue();
 });
+
+test('a verified shopper account can be given staff access by its email, keeping its password', function () {
+    $this->actingAs(makeManagerUser());
+    $shopper = User::factory()->create(['email' => 'Shopper@Example.com', 'is_admin' => false, 'email_verified_at' => now(), 'password' => Hash::make('mine-123')]);
+
+    Livewire::test(StaffManager::class)
+        ->call('openCreateModal')
+        ->set('create_name', 'Shopper')
+        ->set('create_email', 'shopper@example.com')
+        ->set('create_role', 'manager')
+        ->set('create_password', 'tempSecret123!')
+        ->call('createStaff')
+        ->assertHasNoErrors()
+        ->assertSet('showCreateModal', false);
+
+    $shopper->refresh();
+    expect($shopper->is_admin)->toBeTrue()->and($shopper->role)->toBe('manager')
+        ->and(Hash::check('mine-123', $shopper->password))->toBeTrue();
+});
+
+test('an email already on the staff list gets a clear message', function () {
+    $this->actingAs(makeManagerUser());
+    $staff = makeAssociateUser(['is_active' => false]);
+
+    Livewire::test(StaffManager::class)
+        ->call('openCreateModal')
+        ->set('create_name', 'Dup')
+        ->set('create_email', $staff->email)
+        ->set('create_role', 'associate')
+        ->set('create_password', 'tempSecret123!')
+        ->call('createStaff')
+        ->assertHasErrors(['create_email']);
+});
+
+test('an unverified shopper account cannot be promoted', function () {
+    $this->actingAs(makeManagerUser());
+    $shopper = User::factory()->create(['email' => 'unverified@example.com', 'is_admin' => false, 'email_verified_at' => null]);
+
+    Livewire::test(StaffManager::class)
+        ->call('openCreateModal')
+        ->set('create_name', 'X')
+        ->set('create_email', 'unverified@example.com')
+        ->set('create_role', 'associate')
+        ->set('create_password', 'tempSecret123!')
+        ->call('createStaff')
+        ->assertHasErrors(['create_email']);
+
+    expect($shopper->fresh()->is_admin)->toBeFalse();
+});

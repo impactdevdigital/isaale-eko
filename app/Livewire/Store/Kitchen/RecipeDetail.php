@@ -133,9 +133,10 @@ class RecipeDetail extends Component
         }
     }
 
-    public function addSingleVariation(int $variationId): void
+    public function addSingleVariation(int $variationId, int $quantity = 1): void
     {
-        app(Cart::class)->add($variationId, 1);
+        // The card shows how many packs this many servings need; add that many (capped).
+        app(Cart::class)->add($variationId, max(1, min($quantity, 20)));
         $this->dispatch('cart-updated');
         session()->flash('cart_success', 'Ingredient added to your basket!');
     }

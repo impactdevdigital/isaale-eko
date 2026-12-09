@@ -559,3 +559,22 @@ test('Google gets the real ingredient names in the recipe markup', function () {
 
     $this->get('/kitchen/ogbono-soup')->assertSee('"recipeIngredient":["Ogbono (ground)"]', false);
 });
+
+test('People per pack sets how many packs a recipe needs, shows on the card and is what gets added', function () {
+    $recipe = unlinkedRecipe(['base_servings' => 4]);
+    $recipe->ingredients()->first()->update(['people_per_pack' => 2]);   // one pack covers 2 people
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $variation = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $ingredient = $recipe->ingredients()->first()->ingredient;
+    Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
+        ->set('selectedVariationId', $variation->id)->call('addProductOption');
+
+    // 4 servings / 2 people per pack = 2 packs, and the card says so.
+    $this->get('/kitchen/ogbono-soup')->assertOk()->assertSee('2 packs for 4 servings');
+
+    $line = app(\App\Services\Kitchen\RecipeResolver::class)->resolve($recipe->fresh(), 4)->lines->first();
+    expect($line->quantity)->toBe(2);
+    expect(app(\App\Services\Kitchen\RecipeResolver::class)->resolve($recipe->fresh(), 6)->lines->first()->quantity)->toBe(3);
+});

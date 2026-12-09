@@ -1,18 +1,8 @@
 @php
-    // Messages and links come from Admin > Store Controls > Announcement Bar.
-    // The built-in English messages are shown in French when the shopper switches language.
-    $messages = collect(range(1, 4))
-        ->map(function (int $n) {
-            $text = trim((string) \App\Models\Setting::get("marquee_message_{$n}"));
-            $link = trim((string) \App\Models\Setting::get("marquee_link_{$n}"));
-            if ($text === '') {
-                return null;
-            }
-
-            return ['text' => __($text), 'url' => $link === '' ? null : (str_starts_with($link, '/') ? url($link) : $link)];
-        })
-        ->filter()
-        ->values();
+    // Messages are managed in Admin > Homepage Banners > Announcement ticker.
+    $messages = \Illuminate\Support\Facades\Schema::hasTable('announcements')
+        ? \App\Models\Announcement::live()->get()->map(fn ($m) => ['text' => $m->localizedMessage(), 'url' => $m->url()])->values()
+        : collect();
 @endphp
 
 @if (\App\Models\Setting::get('marquee_enabled', 'yes') === 'yes' && $messages->isNotEmpty())

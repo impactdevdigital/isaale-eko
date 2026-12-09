@@ -244,6 +244,7 @@
                             {{ $product?->localized_name ?? $line->ingredient->name }}
                         </a>
                         <p class="text-[11px] text-body-muted truncate">{{ $variation->name ?: '1 pack' }}</p>
+                        <p class="text-[11px] font-bold text-ink">{{ trans_choice(':count pack for :people servings|:count packs for :people servings', $line->quantity, ['count' => $line->quantity, 'people' => $people]) }}</p>
 
                         <!-- Price & Add Button Row (Figma 07.02) -->
                         <div class="mt-3 pt-1 flex items-end justify-between gap-2 border-t border-grayscale-20">
@@ -260,7 +261,7 @@
                                 </p>
                             </div>
 
-                            <button type="button" wire:click="addSingleVariation({{ $variation->id }})"
+                            <button type="button" wire:click="addSingleVariation({{ $variation->id }}, {{ $line->quantity }})"
                                     aria-label="Add {{ $product?->localized_name ?? $line->ingredient->name }} to cart"
                                     class="size-8 rounded-lg border border-grayscale-30 bg-white flex items-center justify-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0 shadow-2xs">
                                 <x-store.icon name="cart" class="size-4" />

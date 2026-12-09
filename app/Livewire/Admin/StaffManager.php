@@ -9,7 +9,7 @@ use Livewire\WithPagination;
 
 /**
  * Staff & Access Management Portal.
- * Designed for store owners and general managers to self-serve staff onboarding,
+ * Only the owner and ImpactDev's Support account can open it, to self-serve staff onboarding,
  * reset employee passwords, assign manager vs associate roles, and revoke access.
  */
 class StaffManager extends Component
@@ -63,6 +63,46 @@ class StaffManager extends Component
         'statusFilter' => ['except' => ''],
     ];
 
+    public function mount(): void
+    {
+        $this->ensureOwner();
+    }
+
+    /** Only the owner (and ImpactDev's Support account) may manage staff. */
+    private function ensureOwner(): void
+    {
+        abort_unless(auth()->user()?->isOwner(), 403);
+    }
+
+    /** The Support account is only changed by itself, never by shop staff. */
+    private function locked(User $user): bool
+    {
+        if ($user->role === User::ROLE_SUPPORT && $user->id !== auth()->id()) {
+            session()->flash('error', 'The Support account belongs to ImpactDev and cannot be changed or removed.');
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** There is only ever one owner. */
+    private function ownerTaken(string $role, ?int $exceptId, string $field): bool
+    {
+        if ($role !== User::ROLE_OWNER) {
+            return false;
+        }
+
+        $owner = User::where('role', User::ROLE_OWNER)->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->first();
+        if ($owner) {
+            $this->addError($field, "{$owner->name} is already the owner. There can only be one: change their role first.");
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -80,6 +120,7 @@ class StaffManager extends Component
 
     public function openCreateModal(): void
     {
+        $this->ensureOwner();
         $this->resetValidation();
         $this->create_name = '';
         $this->create_email = '';
@@ -91,15 +132,20 @@ class StaffManager extends Component
 
     public function createStaff(): void
     {
+        $this->ensureOwner();
         $this->validate([
             'create_name' => 'required|string|max:255',
             'create_email' => 'required|email|max:255',
             'create_phone' => 'nullable|string|max:25',
-            'create_role' => 'required|in:manager,associate',
+            'create_role' => 'required|in:owner,manager,associate',
             'create_password' => 'required|string|min:6',
         ]);
 
         $email = strtolower(trim($this->create_email));
+        if ($this->ownerTaken($this->create_role, null, 'create_role')) {
+            return;
+        }
+
         $existing = User::whereRaw('lower(email) = ?', [$email])->first();
 
         if ($existing) {
@@ -143,14 +189,18 @@ class StaffManager extends Component
 
     public function openEditModal(int $userId): void
     {
+        $this->ensureOwner();
         $this->resetValidation();
         $user = User::findOrFail($userId);
+        if ($this->locked($user)) {
+            return;
+        }
 
         $this->editingUserId = $user->id;
         $this->edit_name = $user->name;
         $this->edit_email = $user->email;
         $this->edit_phone = $user->phone ?? '';
-        $this->edit_role = in_array($user->role, ['manager', 'owner'], true) ? 'manager' : 'associate';
+        $this->edit_role = in_array($user->role, ['owner', 'manager'], true) ? $user->role : 'associate';
         $this->edit_password = '';
 
         $this->showEditModal = true;
@@ -158,21 +208,28 @@ class StaffManager extends Component
 
     public function updateStaff(): void
     {
+        $this->ensureOwner();
         $this->validate([
             'edit_name' => 'required|string|max:255',
             'edit_email' => 'required|email|max:255|unique:users,email,'.$this->editingUserId,
             'edit_phone' => 'nullable|string|max:25',
-            'edit_role' => 'required|in:manager,associate',
+            'edit_role' => 'required|in:owner,manager,associate',
             'edit_password' => 'nullable|string|min:6',
         ]);
 
         $user = User::findOrFail($this->editingUserId);
+        if ($this->locked($user) || $this->ownerTaken($this->edit_role, $user->id, 'edit_role')) {
+            return;
+        }
+
+        // Support keeps its role, and nobody changes their own role (and locks themselves out).
+        $role = $user->role === User::ROLE_SUPPORT || $user->id === auth()->id() ? $user->role : $this->edit_role;
 
         $data = [
             'name' => trim($this->edit_name),
             'email' => strtolower(trim($this->edit_email)),
             'phone' => trim($this->edit_phone) ?: null,
-            'role' => $this->edit_role,
+            'role' => $role,
         ];
 
         if (! empty($this->edit_password)) {
@@ -191,6 +248,7 @@ class StaffManager extends Component
 
     public function toggleStatus(int $userId): void
     {
+        $this->ensureOwner();
         if ($userId === auth()->id()) {
             session()->flash('error', 'Security guard: You cannot deactivate your own active session account.');
 
@@ -198,6 +256,9 @@ class StaffManager extends Component
         }
 
         $user = User::findOrFail($userId);
+        if ($this->locked($user)) {
+            return;
+        }
         $user->update(['is_active' => ! $user->is_active]);
 
         $state = $user->is_active ? 'activated and can sign in' : 'deactivated and blocked from signing in';
@@ -206,6 +267,7 @@ class StaffManager extends Component
 
     public function openDeleteModal(int $userId): void
     {
+        $this->ensureOwner();
         if ($userId === auth()->id()) {
             session()->flash('error', 'Security guard: You cannot delete your own account.');
 
@@ -213,6 +275,9 @@ class StaffManager extends Component
         }
 
         $user = User::findOrFail($userId);
+        if ($this->locked($user) || $user->role === User::ROLE_SUPPORT) {
+            return;
+        }
         $this->deletingUserId = $user->id;
         $this->deletingUserName = $user->name;
         $this->showDeleteModal = true;
@@ -220,11 +285,15 @@ class StaffManager extends Component
 
     public function confirmDelete(): void
     {
+        $this->ensureOwner();
         if (! $this->deletingUserId || $this->deletingUserId === auth()->id()) {
             return;
         }
 
         $user = User::findOrFail($this->deletingUserId);
+        if ($user->role === User::ROLE_SUPPORT) {
+            return;
+        }
         $name = $user->name;
 
         // If the staff member has processed orders or transactions, revoke admin role rather than hard delete to preserve foreign keys
@@ -253,7 +322,7 @@ class StaffManager extends Component
             })
             ->when($this->roleFilter, function ($q) {
                 if ($this->roleFilter === 'manager') {
-                    $q->whereIn('role', ['manager', 'owner']);
+                    $q->whereIn('role', ['manager', 'owner', 'support']);
                 } else {
                     $q->where('role', $this->roleFilter);
                 }
@@ -262,7 +331,7 @@ class StaffManager extends Component
 
         $counts = [
             'total' => User::where('is_admin', true)->count(),
-            'managers' => User::where('is_admin', true)->whereIn('role', ['manager', 'owner'])->count(),
+            'managers' => User::where('is_admin', true)->whereIn('role', ['manager', 'owner', 'support'])->count(),
             'associates' => User::where('is_admin', true)->where('role', 'associate')->count(),
             'active' => User::where('is_admin', true)->where('is_active', true)->count(),
         ];

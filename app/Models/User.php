@@ -23,6 +23,12 @@ class User extends Authenticatable
 
     public const ROLE_ASSOCIATE = 'associate';
 
+    /** The one shop owner: everything a manager has, plus Staff & Access. */
+    public const ROLE_OWNER = 'owner';
+
+    /** ImpactDev's own account (admin@isaleeeko.com): owner access, cannot be given to anyone, edited by others or deleted. */
+    public const ROLE_SUPPORT = 'support';
+
     public const ROLE_CUSTOMER = 'customer';
 
     /**
@@ -48,7 +54,29 @@ class User extends Authenticatable
 
     public function isManager(): bool
     {
-        return (bool) $this->is_admin && (bool) $this->is_active && in_array($this->role, [self::ROLE_MANAGER, 'owner'], true);
+        return (bool) $this->is_admin && (bool) $this->is_active && in_array($this->role, [self::ROLE_MANAGER, self::ROLE_OWNER, self::ROLE_SUPPORT], true);
+    }
+
+    /** Owner or Support: the only roles that see Staff & Access. */
+    public function isOwner(): bool
+    {
+        return (bool) $this->is_admin && (bool) $this->is_active && in_array($this->role, [self::ROLE_OWNER, self::ROLE_SUPPORT], true);
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_SUPPORT => 'Support',
+            self::ROLE_OWNER => 'Owner',
+            self::ROLE_MANAGER => 'Store Manager',
+            default => 'Store Associate',
+        };
+    }
+
+    protected static function booted(): void
+    {
+        // The Support account can never be deleted, from the admin or anywhere else.
+        static::deleting(fn (User $user) => $user->role !== self::ROLE_SUPPORT);
     }
 
     public function isAssociate(): bool

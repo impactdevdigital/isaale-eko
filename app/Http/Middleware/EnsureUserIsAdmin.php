@@ -32,6 +32,10 @@ class EnsureUserIsAdmin
                 ->with('warning', 'Your staff account has been deactivated. Please contact your store manager.');
         }
 
+        if ($requiredRole === 'owner' && ! auth()->user()->isOwner()) {
+            abort(403, 'Access restricted to the store owner.');
+        }
+
         if ($requiredRole === 'manager' && ! auth()->user()->isManager()) {
             abort(403, 'Access restricted. Store manager permissions are required to access this area.');
         }

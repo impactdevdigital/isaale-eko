@@ -172,7 +172,8 @@
             @forelse ($staffMembers as $member)
                 @php
                     $isCurrentUser = $member->id === auth()->id();
-                    $isManager = in_array($member->role, ['manager', 'owner'], true);
+                    $isManager = in_array($member->role, ['manager', 'owner', 'support'], true);
+                    $isCurrentUser = $isCurrentUser || $member->role === 'support';
                     $initials = strtoupper(substr($member->name ?: $member->email, 0, 2));
                 @endphp
                 <div class="p-4 space-y-3 hover:bg-[#FAFAFA] transition-colors {{ ! $member->is_active ? 'opacity-60 bg-[#FBFBFB]' : '' }}">
@@ -185,7 +186,7 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <h4 class="font-extrabold text-[#111111] text-sm truncate">{{ $member->name ?: 'Staff Member' }}</h4>
-                                    @if ($isCurrentUser)
+                                    @if ($member->id === auth()->id())
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#FFF0EC] text-[#DF2600]">
                                             You
                                         </span>
@@ -205,7 +206,7 @@
                                     <svg class="w-3 h-3 text-[#DF2600]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                     </svg>
-                                    Manager
+                                    {{ $member->roleLabel() }}
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EBF4FF] text-[#0066CC]">
@@ -294,7 +295,8 @@
                     @forelse ($staffMembers as $member)
                         @php
                             $isCurrentUser = $member->id === auth()->id();
-                            $isManager = in_array($member->role, ['manager', 'owner'], true);
+                            $isManager = in_array($member->role, ['manager', 'owner', 'support'], true);
+                    $isCurrentUser = $isCurrentUser || $member->role === 'support';
                             $initials = strtoupper(substr($member->name ?: $member->email, 0, 2));
                         @endphp
                         <tr class="hover:bg-[#FAFAFA] transition-colors {{ ! $member->is_active ? 'opacity-60 bg-[#FBFBFB]' : '' }}">
@@ -307,7 +309,7 @@
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-2">
                                             <span class="font-extrabold text-[#111111] truncate">{{ $member->name ?: 'Staff Member' }}</span>
-                                            @if ($isCurrentUser)
+                                            @if ($member->id === auth()->id())
                                                 <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#FFF0EC] text-[#DF2600]">
                                                     You
                                                 </span>
@@ -328,7 +330,7 @@
                                         <svg class="w-3.5 h-3.5 text-[#DF2600]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                         </svg>
-                                        Store Manager
+                                        {{ $member->roleLabel() }}
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#EBF4FF] text-[#0066CC]">
@@ -486,7 +488,7 @@
                             <!-- Role Selection Cards -->
                             <div>
                                 <label class="block text-xs font-bold text-[#111111] mb-2">Access Role & Permissions *</label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <label class="p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between {{ $create_role === 'associate' ? 'border-[#0066CC] bg-[#F0F7FF] ring-2 ring-[#0066CC]/20' : 'border-[#EEEEEE] bg-white hover:bg-[#FAFAFA]' }}">
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="text-xs font-extrabold text-[#111111]">Store Associate</span>
@@ -503,7 +505,17 @@
                                             <input type="radio" wire:model="create_role" value="manager" class="text-[#DF2600] focus:ring-[#DF2600]">
                                         </div>
                                         <p class="text-[11px] text-[#686868] leading-tight">
-                                            Full administrative privileges. Can manage other staff members, view payment gateways, Square tokens, and hours.
+                                            Everything an associate has, plus analytics, promotions, loyalty, newsletter, payments, settings and Square Check. Cannot see Staff &amp; Access.
+                                        </p>
+                                    </label>
+
+                                    <label class="p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between {{ $create_role === 'owner' ? 'border-[#111111] bg-[#F6F6F6] ring-2 ring-[#111111]/20' : 'border-[#EEEEEE] bg-white hover:bg-[#FAFAFA]' }}">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-xs font-extrabold text-[#111111]">Owner</span>
+                                            <input type="radio" wire:model="create_role" value="owner" class="text-[#111111] focus:ring-[#111111]">
+                                        </div>
+                                        <p class="text-[11px] text-[#686868] leading-tight">
+                                            Everything a manager has, plus Staff &amp; Access. Only one person can be the owner.
                                         </p>
                                     </label>
                                 </div>
@@ -610,7 +622,7 @@
                             <!-- Role Selection Cards -->
                             <div>
                                 <label class="block text-xs font-bold text-[#111111] mb-2">Access Role & Scope *</label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <label class="p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between {{ $edit_role === 'associate' ? 'border-[#0066CC] bg-[#F0F7FF] ring-2 ring-[#0066CC]/20' : 'border-[#EEEEEE] bg-white hover:bg-[#FAFAFA]' }}">
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="text-xs font-extrabold text-[#111111]">Store Associate</span>
@@ -628,6 +640,16 @@
                                         </div>
                                         <p class="text-[11px] text-[#686868] leading-tight">
                                             Full administrative privileges including Staff Roster and Square tokens.
+                                        </p>
+                                    </label>
+
+                                    <label class="p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between {{ $edit_role === 'owner' ? 'border-[#111111] bg-[#F6F6F6] ring-2 ring-[#111111]/20' : 'border-[#EEEEEE] bg-white hover:bg-[#FAFAFA]' }}">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-xs font-extrabold text-[#111111]">Owner</span>
+                                            <input type="radio" wire:model="edit_role" value="owner" class="text-[#111111] focus:ring-[#111111]">
+                                        </div>
+                                        <p class="text-[11px] text-[#686868] leading-tight">
+                                            Everything a manager has, plus Staff &amp; Access. Only one person can be the owner.
                                         </p>
                                     </label>
                                 </div>

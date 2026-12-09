@@ -34,6 +34,7 @@
         $sidebarRecipesCount = $sidebar['recipes'];
         $sidebarPendingComments = $sidebar['comments'];
         $isManager = auth()->user()?->isManager();
+        $isOwner = auth()->user()?->isOwner();
         $adminName = auth()->user()->name ?? 'Staff';
         $initials = strtoupper(substr($adminName, 0, 2));
         $userRoleLabel = auth()->user()?->isManager() ? 'Store Manager' : 'Store Associate';
@@ -314,6 +315,7 @@
                         </a>
 
                         @if ($isManager)
+                            @if ($isOwner)
                             <a href="{{ route('admin.staff') }}" wire:navigate 
                             @click="mobileNavOpen = false"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.staff') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
@@ -322,6 +324,7 @@
                             </svg>
                             Staff & Access
                             </a>
+                            @endif
 
                             <a href="{{ route('admin.settings') }}" wire:navigate 
                             @click="mobileNavOpen = false"
@@ -640,6 +643,7 @@
                         </a>
 
                         @if ($isManager)
+                            @if ($isOwner)
                             <a href="{{ route('admin.staff') }}" wire:navigate 
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.staff') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">
                             <svg class="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -647,6 +651,7 @@
                             </svg>
                             Staff & Access
                             </a>
+                            @endif
 
                             <a href="{{ route('admin.settings') }}" wire:navigate 
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('admin.settings') ? 'bg-[#FFF0EC] text-[#DF2600]' : 'text-[#111111] hover:bg-[#F6F6F6]' }}">

@@ -16,7 +16,7 @@ function makeManagerUser(array $attributes = []): User
         'email' => 'manager-'.uniqid().'@isaleeeko.com',
         'password' => Hash::make('password123'),
         'is_admin' => true,
-        'role' => User::ROLE_MANAGER,
+        'role' => User::ROLE_OWNER,
         'is_active' => true,
         'email_verified_at' => now(),
     ], $attributes));
@@ -59,7 +59,7 @@ test('store associate is forbidden from accessing staff management', function ()
         ->assertStatus(403);
 });
 
-test('store manager can view staff management portal', function () {
+test('the owner can view staff management portal', function () {
     $manager = makeManagerUser(['name' => 'Chief Funke']);
     $associate = makeAssociateUser(['name' => 'Tunde Kitchen']);
 
@@ -71,7 +71,7 @@ test('store manager can view staff management portal', function () {
         ->assertSee('Tunde Kitchen');
 });
 
-test('manager can create a new staff associate with temporary password', function () {
+test('owner can create a new staff associate with temporary password', function () {
     $manager = makeManagerUser();
     $this->actingAs($manager);
 
@@ -98,7 +98,7 @@ test('manager can create a new staff associate with temporary password', functio
     expect(Hash::check('tempSecret123!', $user->password))->toBeTrue();
 });
 
-test('manager can edit staff details and reset password', function () {
+test('owner can edit staff details and reset password', function () {
     $manager = makeManagerUser();
     $associate = makeAssociateUser(['name' => 'Old Name']);
     $this->actingAs($manager);
@@ -118,7 +118,7 @@ test('manager can edit staff details and reset password', function () {
     expect(Hash::check('newBrandPassword!', $associate->password))->toBeTrue();
 });
 
-test('manager can deactivate and reactivate an associate', function () {
+test('owner can deactivate and reactivate an associate', function () {
     $manager = makeManagerUser();
     $associate = makeAssociateUser(['is_active' => true]);
     $this->actingAs($manager);
@@ -136,7 +136,7 @@ test('manager can deactivate and reactivate an associate', function () {
     expect($associate->is_active)->toBeTrue();
 });
 
-test('manager cannot deactivate their own active session account', function () {
+test('owner cannot deactivate their own active session account', function () {
     $manager = makeManagerUser();
     $this->actingAs($manager);
 
@@ -148,7 +148,7 @@ test('manager cannot deactivate their own active session account', function () {
     expect($manager->is_active)->toBeTrue();
 });
 
-test('manager cannot delete their own account', function () {
+test('owner cannot delete their own account', function () {
     $manager = makeManagerUser();
     $this->actingAs($manager);
 
@@ -158,7 +158,7 @@ test('manager cannot delete their own account', function () {
         ->assertSet('showDeleteModal', false);
 });
 
-test('manager can delete a staff associate who has no orders', function () {
+test('owner can delete a staff associate who has no orders', function () {
     $manager = makeManagerUser();
     $associate = makeAssociateUser();
     $this->actingAs($manager);

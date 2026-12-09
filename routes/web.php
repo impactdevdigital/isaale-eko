@@ -159,7 +159,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/analytics', AnalyticsDashboard::class)->middleware('admin:manager')->name('analytics');
         Route::get('/newsletter', NewsletterSignups::class)->middleware('admin:manager')->name('newsletter');
         Route::get('/asha', AshaKnowledgeManager::class)->middleware('admin:manager')->name('asha');
-        Route::get('/staff', StaffManager::class)->middleware('admin:manager')->name('staff');
+        Route::get('/staff', StaffManager::class)->middleware('admin:owner')->name('staff');
         Route::get('/square-check', SquareCatalogCheck::class)->middleware('admin:manager')->name('square-check');
     });
 });

@@ -26,7 +26,15 @@ final class MealOption
         public readonly int $people,
         public readonly Collection $lines,
         public readonly float $popularity,
+        /** @var array<int, array{name: string, substitutes: array<int, string>}> required ingredients we cannot sell today */
+        public readonly array $missing = [],
     ) {}
+
+    /** True when every required ingredient can be bought from the store. */
+    public function isComplete(): bool
+    {
+        return $this->missing === [];
+    }
 
     public function totalCents(): int
     {

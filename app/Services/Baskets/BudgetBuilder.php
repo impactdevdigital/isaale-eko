@@ -163,7 +163,7 @@ class BudgetBuilder
             && (! $diet || in_array($diet, $recipe->diet_tags ?? [], true));
 
         $recipes = Recipe::approved()
-            ->with('ingredients.ingredient.options.variation.product')
+            ->with('ingredients.ingredient.options.variation.product', 'ingredients.ingredient.substitutes')
             ->orderBy('sort_order')
             ->get();
 
@@ -221,6 +221,7 @@ class BudgetBuilder
                 people: $people,
                 lines: $this->merge($resolved),
                 popularity: $candidate['popularity'],
+                missing: $this->missingIngredients($resolved),
             );
 
             if (! $best || $option->totalCents() < $best->totalCents()) {
@@ -248,13 +249,33 @@ class BudgetBuilder
     {
         $missing = $resolved->flatMap(fn (ResolvedRecipe $recipe) => $recipe->missingRequired());
 
-        if ($missing->isNotEmpty()) {
+        // Some missing ingredients are fine (the meal is offered with a "not in our store" list);
+        // only a meal with nothing at all to sell is left out.
+        if ($missing->isNotEmpty() && $this->merge($resolved)->isEmpty()) {
             return $missing->map(fn (ResolvedLine $line) => $line->ingredient->name)->unique()->join(', ', ' and ').' '.($missing->count() === 1 ? 'isn’t' : 'aren’t').' available today';
         }
 
         $short = $this->merge($resolved)->first(fn (array $line) => $line['variation']->stock_quantity !== null && $line['quantity'] > $line['variation']->stock_quantity);
 
         return $short ? "Only {$short['variation']->stock_quantity} {$short['variation']->product->name} left" : null;
+    }
+
+    /**
+     * Required ingredients the store cannot sell today, with any substitutes the kitchen has recorded.
+     *
+     * @param  Collection<int, ResolvedRecipe>  $resolved
+     * @return array<int, array{name: string, substitutes: array<int, string>}>
+     */
+    private function missingIngredients(Collection $resolved): array
+    {
+        return $resolved->flatMap(fn (ResolvedRecipe $recipe) => $recipe->missingRequired())
+            ->unique(fn (ResolvedLine $line) => $line->ingredient->id)
+            ->map(fn (ResolvedLine $line) => [
+                'name' => $line->ingredient->name,
+                'substitutes' => $line->ingredient->substitutes->pluck('name')->take(3)->values()->all(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -285,7 +306,10 @@ class BudgetBuilder
      */
     private function rank(Collection $options, int $budgetCents, int $limit): Collection
     {
-        $sorted = $options->sortByDesc(fn (MealOption $option) => 0.7 * ($option->totalCents() / max(1, $budgetCents)) + 0.3 * $option->popularity)->values();
+        // Meals we can fully supply come before ones with ingredients we do not stock.
+        $score = fn (MealOption $option) => 0.7 * ($option->totalCents() / max(1, $budgetCents)) + 0.3 * $option->popularity - ($option->isComplete() ? 0 : 1);
+
+        $sorted = $options->sortByDesc($score)->values();
 
         $picked = collect();
 
@@ -301,7 +325,7 @@ class BudgetBuilder
             }
         }
 
-        return $picked->sortByDesc(fn (MealOption $option) => 0.7 * ($option->totalCents() / max(1, $budgetCents)) + 0.3 * $option->popularity)->values();
+        return $picked->sortByDesc($score)->values();
     }
 
     // ----- Mode 3: stay within my budget ------------------------------------

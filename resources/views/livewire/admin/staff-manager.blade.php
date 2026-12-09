@@ -4,7 +4,7 @@
         <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-[#111111] tracking-tight">Staff & Access Management</h2>
             <p class="mt-1 text-xs sm:text-sm text-[#686868]">
-                Manage store associates and managers, set permission levels, create new login credentials, and revoke access.
+                Manage the owner, managers and associates, set permission levels, create new login credentials, and revoke access.
             </p>
         </div>
 
@@ -54,8 +54,10 @@
                     <h3 class="text-sm font-extrabold text-[#111111]">Store Operations Access Guide</h3>
                 </div>
                 <p class="text-xs text-[#686868] max-w-2xl leading-relaxed">
-                    <strong>Store Managers</strong> have full administrative rights, including Square credentials, store settings, and staff access. 
-                    <strong>Store Associates</strong> can fulfill incoming orders, update stock counts, edit categories, and publish recipes without seeing sensitive financial keys.
+                    <strong>Owner</strong> (one person) has everything a manager has, plus this Staff &amp; Access page: adding, editing, deactivating and removing any staff member, including managers.
+                    <strong>Store Managers</strong> run the shop: analytics, promotions, loyalty, newsletter, payment methods, store settings and Square Check, but cannot see Staff &amp; Access.
+                    <strong>Store Associates</strong> handle orders and issues, products, categories, recipes, stories, banners, reviews and opening hours.
+                    <strong>Support</strong> is ImpactDev's account for looking after the site. It has the same access as the Owner and cannot be changed or removed.
                 </p>
             </div>
             <div class="text-xs text-[#686868] shrink-0 bg-white p-3 rounded-xl border border-[#EEEEEE]">

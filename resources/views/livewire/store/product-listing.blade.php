@@ -140,7 +140,16 @@
                             <x-store.pager :paginator="$products" class="hidden sm:flex" />
                         </div>
 
-                        <x-store.sort-menu :sorts="ProductListing::SORTS" :current="$sort" />
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-store.sort-menu :sorts="ProductListing::SORTS" :current="$sort" />
+                            {{-- Desktop: Clear all filters right beside the results, so it is never hidden in the filter panel. --}}
+                            @if ($this->hasFilters())
+                                <button type="button" wire:click="clearFilters" class="hidden h-9 items-center gap-2 rounded-full border-2 border-ink px-4 text-[14px] font-extrabold leading-4 transition-colors hover:bg-ink hover:text-white lg:inline-flex">
+                                    <x-store.icon name="close" class="size-3" />
+                                    {{ __('Clear all filters') }}
+                                </button>
+                            @endif
+                        </div>
                     </div>
 
                     @if ($products->isEmpty())

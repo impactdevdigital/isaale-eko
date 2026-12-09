@@ -911,7 +911,7 @@
                                                 </div>
 
                                                 <div>
-                                                    <label class="block text-[10px] font-bold text-[#686868] mb-0.5">People / Pack</label>
+                                                    <label class="block text-[10px] font-bold text-[#686868] mb-0.5" title="How many people one standard pack of this ingredient feeds. The recipe page uses it to work out how many packs to add for the chosen servings (servings divided by this number, rounded up).">People one pack feeds</label>
                                                     <input type="number"
                                                            wire:model="recipeIngredients.{{ $idx }}.people_per_pack"
                                                            min="1"

@@ -1,6 +1,8 @@
 <?php
 
+use App\Livewire\Admin\AnnouncementsPanel;
 use App\Livewire\Store\CartDrawer;
+use App\Models\Announcement;
 use App\Livewire\Store\CartPage;
 use App\Livewire\Store\Kitchen\CookWithWhatIHave;
 use App\Livewire\Store\Kitchen\KitchenHome;
@@ -88,32 +90,59 @@ test('the announcement bar shows the loyalty message first, on every page', func
         ->assertSee(route('account.rewards'), escape: false);
 })->with(['/', '/shop', '/kitchen', '/about', '/faqs']);
 
-test('staff can change, link, skip and switch off the announcement bar from Store Controls', function () {
-    Setting::put('marquee_message_1', 'Free bags this weekend');
-    Setting::put('marquee_link_1', '/shop?sort=new');
-    Setting::put('marquee_message_2', '');
+test('staff can add, link, order, deactivate and switch off announcements', function () {
+    Announcement::query()->delete();
+    Announcement::create(['message' => 'Free bags this weekend', 'link' => '/shop?sort=new', 'sort_order' => 1]);
+    Announcement::create(['message' => 'Old message', 'is_active' => false, 'sort_order' => 2]);
 
     $this->get('/')->assertSee('Free bags this weekend')
         ->assertSee('/shop?sort=new', escape: false)
-        ->assertDontSee('Your next grocery shop comes with a little something extra.');
+        ->assertDontSee('Old message');
 
     Setting::put('marquee_enabled', 'no');
     $this->get('/')->assertDontSee('Free bags this weekend')->assertDontSee('Announcements');
 });
 
-test('the announcement bar settings are on the Store Controls page and save', function () {
+test('the announcements panel is on the Homepage Banners page and manages messages', function () {
     $admin = User::factory()->create(['is_admin' => true, 'role' => 'manager', 'email_verified_at' => now()]);
+    Announcement::query()->delete();
 
-    Livewire::actingAs($admin)->test(\App\Livewire\Admin\StoreSettings::class)
-        ->call('selectGroup', 'marquee')
-        ->assertSee('Announcement Bar')
-        ->assertSee('Message 1')
-        ->set('values.marquee_message_3', 'A brand new message')
-        ->set('values.marquee_link_3', '/shop')
+    $this->actingAs($admin)->get('/admin/banners')->assertOk()->assertSee('Announcement ticker');
+
+    Livewire::actingAs($admin)->test(AnnouncementsPanel::class)
+        ->call('create')
+        ->set('message', 'A brand new message')
+        ->set('messageFr', 'Un nouveau message')
+        ->set('link', '/shop')
         ->call('save')
         ->assertHasNoErrors();
 
     $this->get('/')->assertSee('A brand new message');
+    app()->setLocale('fr');
+    expect(Announcement::first()->localizedMessage())->toBe('Un nouveau message');
+    app()->setLocale('en');
+
+    $first = Announcement::first();
+    $second = Announcement::create(['message' => 'Second one', 'sort_order' => 2]);
+    Livewire::actingAs($admin)->test(AnnouncementsPanel::class)
+        ->call('move', $second->id, -1)
+        ->call('toggle', $first->id)
+        ->call('confirmDelete', $second->id)->call('delete');
+
+    expect($first->fresh()->is_active)->toBeFalse()->and(Announcement::find($second->id))->toBeNull();
+});
+
+test('announcements can be scheduled and the link is checked', function () {
+    $admin = User::factory()->create(['is_admin' => true, 'role' => 'manager', 'email_verified_at' => now()]);
+    Announcement::query()->delete();
+    Announcement::create(['message' => 'Starts later', 'starts_at' => now()->addDay(), 'sort_order' => 1]);
+    Announcement::create(['message' => 'Already ended', 'ends_at' => now()->subDay(), 'sort_order' => 2]);
+
+    $this->get('/')->assertDontSee('Starts later')->assertDontSee('Already ended');
+
+    Livewire::actingAs($admin)->test(AnnouncementsPanel::class)
+        ->call('create')->set('message', 'Bad link')->set('link', 'javascript:alert(1)')
+        ->call('save')->assertHasErrors(['link']);
 });
 
 // 13. Shop filters -----------------------------------------------------------------
@@ -156,9 +185,9 @@ test('Clear filters is in reach on a phone: beside the filter toggle once a filt
     // Nothing to clear yet: only the in-panel button exists.
     expect(substr_count($off, 'wire:click="clearFilters"'))->toBe(1);
 
-    // With a filter on: phone button beside the toggle, desktop title-row button, and the in-panel button.
+    // With a filter on: phone button beside the toggle, desktop title-row button, desktop button beside the results, and the in-panel button.
     $on = Livewire::test(ProductListing::class)->set('availability', 'low-stock')->html();
-    expect(substr_count($on, 'wire:click="clearFilters"'))->toBe(3)
+    expect(substr_count($on, 'wire:click="clearFilters"'))->toBe(4)
         ->and($on)->toContain('sticky bottom-0');
 
     Livewire::test(ProductListing::class)->set('availability', 'low-stock')->call('clearFilters')->assertSet('availability', '');

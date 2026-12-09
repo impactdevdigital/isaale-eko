@@ -19,7 +19,7 @@
         <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-[#111111] tracking-tight">Homepage Banners</h2>
             <p class="mt-1 text-xs sm:text-sm text-[#686868] max-w-2xl">
-                The two slideshows on the homepage. Add, edit, reorder or hide slides, and schedule them to start and end by themselves. Changes show on the store straight away.
+                The announcement ticker and the two slideshows on the homepage. Add, edit, reorder or hide slides, and schedule them to start and end by themselves. Changes show on the store straight away.
             </p>
         </div>
         <button type="button" wire:click="create('hero')" style="background-color: #DF2600;" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold hover:opacity-90">
@@ -30,6 +30,8 @@
     @if (session('success'))
         <div class="p-4 rounded-xl bg-[#E9F8F0] border border-[#A6E3C3] text-xs sm:text-sm font-bold text-[#007D49]" role="status">{{ session('success') }}</div>
     @endif
+
+    <livewire:admin.announcements-panel />
 
     @foreach ($groups as $placement => $group)
         <section class="bg-white rounded-2xl border border-[#EEEEEE]" aria-labelledby="placement-{{ $placement }}">

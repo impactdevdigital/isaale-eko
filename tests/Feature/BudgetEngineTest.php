@@ -125,7 +125,8 @@ test('meals are scaled to the party, ranked, varied and capped at three, with th
 
     expect($plan->options)->toHaveCount(3)
         ->and($plan->options->map->cuisine()->unique())->toHaveCount(3)
-        ->and($plan->dropped->firstWhere('name', 'Egusi Soup')['reason'])->toBe('Egusi isn’t available today');
+        // Egusi is out of stock, but the meal is not hidden: it is offered with Egusi listed as missing.
+        ->and($plan->dropped->firstWhere('name', 'Egusi Soup'))->toBeNull();
 
     // Jollof for 4: one of each pack (best-ranked rice), optional plantain left out.
     $jollof = app(BudgetBuilder::class)->option('recipe:'.$this->jollof->id, 4, 6000);
@@ -247,4 +248,32 @@ test('build my basket works from the cart drawer and keeps the cart page in step
         ->dispatch('budget-updated')
         ->assertSet('budgetInput', '')
         ->assertDontSee('over budget');
+});
+
+test('a meal with an ingredient we do not stock is still offered, priced for what we do stock', function () {
+    $engine = app(BudgetBuilder::class);
+    $egusi = $engine->option('recipe:'.$this->egusiSoup->id, 4, 6000);
+
+    expect($egusi)->not->toBeNull()
+        ->and($egusi->isComplete())->toBeFalse()
+        ->and($egusi->missing[0]['name'])->toBe('Egusi')
+        ->and($egusi->totalCents())->toBe(899)   // only the palm oil is priced
+        ->and($egusi->lines)->toHaveCount(1);
+
+    // Complete meals are listed before incomplete ones.
+    $plan = $engine->meals(6000, 4, 'nigerian');
+    expect($plan->options->first()->isComplete())->toBeTrue();
+
+    // The page shows the missing ingredient and still lets the shopper buy the rest.
+    Livewire::test(CookOnABudget::class)->set('budget', '60')->set('cuisine', 'nigerian')
+        ->assertSee('Egusi Soup')->assertSee('Not in our store right now')->assertSee('Shop what we stock');
+});
+
+test('a meal with nothing at all we can sell is still left out, with the reason', function () {
+    $ghost = Ingredient::create(['name' => 'Mystery leaf', 'slug' => 'mystery-leaf']);   // no store product linked
+    budgetRecipe('Leaf Stew', 'nigerian', [[$ghost, 4]]);
+
+    $plan = app(BudgetBuilder::class)->meals(6000, 4);
+
+    expect($plan->dropped->firstWhere('name', 'Leaf Stew')['reason'])->toBe('Mystery leaf isn’t available today');
 });

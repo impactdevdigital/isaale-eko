@@ -99,9 +99,20 @@
                                 </ul>
                             </details>
 
+                            @unless ($option->isComplete())
+                                <div class="rounded-sm bg-brand-yellow-10 p-3 text-body-xs text-ink">
+                                    <p class="font-bold">Not in our store right now (not in the price above):</p>
+                                    <ul class="mt-1 list-disc pl-4">
+                                        @foreach ($option->missing as $missing)
+                                            <li>{{ $missing['name'] }}@if ($missing['substitutes']) <span class="text-body-muted">(could use: {{ implode(', ', $missing['substitutes']) }})</span>@endif</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endunless
+
                             <div class="mt-auto flex flex-col gap-2">
                                 <button type="button" wire:click="shop('{{ $option->key }}')" class="flex h-[46px] items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-extrabold text-white transition-colors hover:bg-grayscale-90">
-                                    Shop this meal <x-store.icon name="arrow-right" />
+                                    {{ $option->isComplete() ? 'Shop this meal' : 'Shop what we stock' }} <x-store.icon name="arrow-right" />
                                 </button>
                                 @if (! $option->combo)
                                     <a href="{{ route('kitchen.recipe', $option->recipes->first()) }}" class="text-center text-[13px] font-bold underline">See the recipe</a>

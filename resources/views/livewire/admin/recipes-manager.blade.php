@@ -909,15 +909,6 @@
                                                         <option value="optional">Optional</option>
                                                     </select>
                                                 </div>
-
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-[#686868] mb-0.5" title="How many people one standard pack of this ingredient feeds. The recipe page uses it to work out how many packs to add for the chosen servings (servings divided by this number, rounded up).">People one pack feeds</label>
-                                                    <input type="number"
-                                                           wire:model="recipeIngredients.{{ $idx }}.people_per_pack"
-                                                           min="1"
-                                                           max="50"
-                                                           class="w-full px-2 py-1.5 rounded-lg border border-[#EEEEEE] bg-white text-xs text-[#111111]">
-                                                </div>
                                             </div>
                                         </div>
                                     @empty
@@ -1075,7 +1066,7 @@
                                                 <span class="font-bold text-[#111111]">{{ $v->product?->name }}</span>
                                                 <span class="text-[#686868]">({{ $v->name ?: 'Standard' }})</span>
                                             </div>
-                                            <span class="font-extrabold text-[#007D49]">{{ money($v->price_cents) }}</span>
+                                            <span class="font-extrabold text-[#007D49]">{{ money($v->price_cents) }}@unless ($v->inStock()) <span class="ml-1 font-bold text-[#B42318]">Out of stock</span>@endunless</span>
                                         </button>
                                     @endforeach
                                 </div>

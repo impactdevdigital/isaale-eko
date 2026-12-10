@@ -68,6 +68,19 @@ class CartDrawer extends Component
         $this->broadcastCount();
     }
 
+    public function toggleAll(): void
+    {
+        $cart = app(Cart::class);
+        $cart->selectAll(! $cart->lines()->every->selected);
+    }
+
+    public function removeSelected(): void
+    {
+        $cart = app(Cart::class);
+        $cart->remove(...$cart->lines()->filter->selected->keys()->all());
+        $this->broadcastCount();
+    }
+
     protected function budgetPeer(): string
     {
         return CartPage::class;

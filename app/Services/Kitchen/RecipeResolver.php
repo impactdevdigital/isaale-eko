@@ -8,38 +8,43 @@ use App\Models\RecipeIngredient;
 class RecipeResolver
 {
     /**
-     * $strategy: 'preferred' = best-ranked orderable option; 'cheapest' = lowest price per standard pack.
+     * One of each ingredient. $strategy: 'preferred' = best-ranked orderable option;
+     * 'cheapest' = lowest price per standard pack.
+     *
+     * $chosen: ingredient id => variation id the customer picked ("choose another size").
+     * A pick that is no longer linked or orderable is ignored.
+     *
+     * @param  array<int, int>  $chosen
      */
-    public function resolve(Recipe $recipe, int $people, string $strategy = 'preferred'): ResolvedRecipe
+    public function resolve(Recipe $recipe, int $people, string $strategy = 'preferred', array $chosen = []): ResolvedRecipe
     {
         $maxPeople = (int) config('kitchen.max_people', 20);
         $people = max(1, min($people, $maxPeople));
 
         $recipe->loadMissing('ingredients.ingredient.options.variation.product');
 
-        $lines = $recipe->ingredients->map(function (RecipeIngredient $ri) use ($people, $strategy) {
+        $lines = $recipe->ingredients->map(function (RecipeIngredient $ri) use ($strategy, $chosen) {
             $ing = $ri->ingredient;
             if (! $ing || $ing->is_pantry_staple) {
                 return null; // shown as "you probably have this"
             }
 
-            $standardPacks = (int) ceil($people / max(1, $ri->people_per_pack));
+            $linked = $ing->options->filter(fn ($o) => $o->variation)->sortBy('rank')->values();
+            $choices = $linked->map(fn ($o) => $o->variation)->unique('id')->values();
 
-            $options = $ing->options->filter(fn ($o) => $o->variation
-                && $o->variation->isOrderable()
+            $options = $linked->filter(fn ($o) => $o->variation->isOrderable()
                 && ($o->variation->product ? (bool) $o->variation->product->is_active : true));
 
-            $pick = $strategy === 'cheapest'
+            $pick = isset($chosen[$ing->id]) ? $options->first(fn ($o) => $o->product_variation_id === (int) $chosen[$ing->id]) : null;
+            $pick ??= $strategy === 'cheapest'
                 ? $options->sortBy(fn ($o) => $o->variation->price_cents / max(0.01, (float) $o->pack_factor))->first()
-                : $options->sortBy('rank')->first();
+                : $options->first();
 
             if (! $pick) {
-                return new ResolvedLine($ing, $ri->role, null, 0, 0);
+                return new ResolvedLine($ing, $ri->role, null, 0, 0, $choices->all());
             }
 
-            $quantity = (int) ceil($standardPacks / max(0.01, (float) $pick->pack_factor));
-
-            return new ResolvedLine($ing, $ri->role, $pick->variation, $quantity, $pick->variation->price_cents);
+            return new ResolvedLine($ing, $ri->role, $pick->variation, 1, $pick->variation->price_cents, $choices->all());
         })->filter()->values();
 
         return new ResolvedRecipe($recipe, $people, $lines);

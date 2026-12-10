@@ -12,22 +12,6 @@
         </ol>
     </nav>
 
-    <!-- Flash notifications -->
-    @if (session()->has('cart_success'))
-        <div class="mb-6 p-4 bg-brand-yellow-10 border border-brand-yellow-40 rounded-xl flex items-center justify-between text-ink text-body-sm font-medium">
-            <div class="flex items-center gap-2">
-                <x-store.icon name="check" class="size-5 text-price-50 shrink-0" />
-                <span>{{ session('cart_success') }}</span>
-            </div>
-            <a href="{{ route('cart') }}" class="underline font-bold hover:text-brand-yellow-80 shrink-0 ml-4">View Basket &rarr;</a>
-        </div>
-    @endif
-    @if (session()->has('cart_warning'))
-        <div class="mb-6 p-4 bg-sale-10 border border-price-20 rounded-xl flex items-center justify-between text-price-50 text-body-sm font-medium">
-            <span>{{ session('cart_warning') }}</span>
-        </div>
-    @endif
-
     <!-- Top Split Layout: Hero Media & Overview (Figma 07.02) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <!-- Left: Hero Media Player Box -->
@@ -181,7 +165,8 @@
         </div>
 
         @php
-            $ingredientLines = $resolved->lines->filter(fn ($l) => $l->variation && ! $l->ingredient->is_pantry_staple)->values();
+            $cardLines = $resolved->lines->filter(fn ($l) => $l->choices && ! $l->ingredient->is_pantry_staple)->values();
+            $ingredientLines = $cardLines->filter(fn ($l) => $l->variation)->values();
         @endphp
 
         <ul class="mt-6 grid gap-x-8 gap-y-2 sm:grid-cols-2 text-body-sm text-ink">
@@ -199,16 +184,18 @@
             @endforeach
         </ul>
 
-        @if ($ingredientLines->isNotEmpty())
+        @if ($cardLines->isNotEmpty())
         <h3 class="mt-10 text-h3 font-bold text-ink">{{ __('Shop the ingredients') }}</h3>
         <!-- Ingredients Cards: Mobile horizontal swipe carousel, Desktop multi-column grid -->
         <div class="mt-4 flex lg:grid lg:grid-cols-6 gap-4 overflow-x-auto lg:overflow-visible pb-4 -mx-4 px-4 lg:mx-0 lg:px-0 snap-x [scrollbar-width:none]">
-            @foreach ($ingredientLines as $index => $line)
+            @foreach ($cardLines as $index => $line)
                 @php
-                    $variation = $line->variation;
+                    $variation = $line->variation ?? $line->choices[0];
+                    $soldOut = ! $line->variation;
+                    $others = collect($line->choices)->reject(fn ($c) => $c->id === $variation->id)->values();
                     $product = $variation?->product;
                 @endphp
-                <article class="flex flex-col justify-between rounded-xl border border-grayscale-30 bg-surface p-3.5 shrink-0 w-[170px] sm:w-[190px] lg:w-auto snap-start relative group shadow-2xs hover:shadow-xs transition-shadow">
+                <article wire:key="ingredient-card-{{ $line->ingredient->id }}" x-data="{ sizes: {{ $soldOut ? 'true' : 'false' }} }" class="flex flex-col justify-between rounded-xl border border-grayscale-30 bg-surface p-3.5 shrink-0 w-[170px] sm:w-[190px] lg:w-auto snap-start relative group shadow-2xs hover:shadow-xs transition-shadow">
                     <!-- Top Badge / Spacer -->
                     <div class="flex items-center justify-between mb-2 min-h-[20px]">
                         @if ($index === 0)
@@ -244,29 +231,57 @@
                             {{ $product?->localized_name ?? $line->ingredient->name }}
                         </a>
                         <p class="text-[11px] text-body-muted truncate">{{ $variation->name ?: '1 pack' }}</p>
-                        <p class="text-[11px] font-bold text-ink">{{ trans_choice(':count pack for :people servings|:count packs for :people servings', $line->quantity, ['count' => $line->quantity, 'people' => $people]) }}</p>
 
                         <!-- Price & Add Button Row (Figma 07.02) -->
                         <div class="mt-3 pt-1 flex items-end justify-between gap-2 border-t border-grayscale-20">
                             <div>
                                 <div class="flex items-baseline gap-1.5">
-                                    <span class="text-sm font-bold text-ink">{{ money($line->unitPriceCents) }}</span>
-                                    @if ($variation->compare_at_price_cents && $variation->compare_at_price_cents > $line->unitPriceCents)
+                                    <span class="text-sm font-bold {{ $soldOut ? 'text-body-muted' : 'text-ink' }}">{{ money($variation->price_cents) }}</span>
+                                    @if ($variation->compare_at_price_cents && $variation->compare_at_price_cents > $variation->price_cents)
                                         <span class="text-[11px] text-grayscale-60 line-through">{{ money($variation->compare_at_price_cents) }}</span>
                                     @endif
                                 </div>
-                                <p class="text-[10px] font-bold text-stock-50 uppercase flex items-center gap-1 pt-0.5">
-                                    <span class="size-1.5 rounded-full bg-stock-50"></span>
-                                    In Stock
-                                </p>
+                                @if ($soldOut)
+                                    <p class="text-[10px] font-bold text-price-50 uppercase flex items-center gap-1 pt-0.5">
+                                        <span class="size-1.5 rounded-full bg-price-50"></span>
+                                        {{ __('Out of stock') }}
+                                    </p>
+                                @else
+                                    <p class="text-[10px] font-bold text-stock-50 uppercase flex items-center gap-1 pt-0.5">
+                                        <span class="size-1.5 rounded-full bg-stock-50"></span>
+                                        {{ __('In Stock') }}
+                                    </p>
+                                @endif
                             </div>
 
-                            <button type="button" wire:click="addSingleVariation({{ $variation->id }}, {{ $line->quantity }})"
+                            <button type="button" @disabled($soldOut) wire:click="addSingleVariation({{ $variation->id }})"
                                     aria-label="Add {{ $product?->localized_name ?? $line->ingredient->name }} to cart"
-                                    class="size-8 rounded-lg border border-grayscale-30 bg-white flex items-center justify-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0 shadow-2xs">
+                                    class="size-8 rounded-lg border border-grayscale-30 bg-white flex items-center justify-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0 shadow-2xs disabled:cursor-not-allowed disabled:opacity-40">
                                 <x-store.icon name="cart" class="size-4" />
                             </button>
                         </div>
+
+                        @if ($others->isNotEmpty())
+                            <div class="pt-2">
+                                <button type="button" @click="sizes = ! sizes" :aria-expanded="sizes" class="text-[11px] font-bold text-ink underline">
+                                    <span x-show="! sizes">{{ $soldOut ? __('See other sizes') : __('Choose another size') }}</span>
+                                    <span x-show="sizes" x-cloak>{{ __('Hide sizes') }}</span>
+                                </button>
+                                <ul x-show="sizes" x-cloak class="mt-2 space-y-1.5">
+                                    @foreach ($others as $other)
+                                        @php($otherOk = $other->isOrderable())
+                                        <li wire:key="size-{{ $line->ingredient->id }}-{{ $other->id }}">
+                                            <button type="button" @disabled(! $otherOk)
+                                                    wire:click="chooseVariation({{ $line->ingredient->id }}, {{ $other->id }})"
+                                                    class="flex w-full items-center justify-between gap-2 rounded-lg border border-grayscale-30 px-2 py-1.5 text-left text-[11px] enabled:hover:border-ink disabled:cursor-not-allowed disabled:opacity-50">
+                                                <span class="truncate font-semibold">{{ $other->name ?: __('Standard') }}@unless ($otherOk) <span class="font-normal text-price-50">({{ __('out of stock') }})</span>@endunless</span>
+                                                <span class="shrink-0 font-bold">{{ money($other->price_cents) }}</span>
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                     </div>
                 </article>
             @endforeach

@@ -23,6 +23,9 @@ class RecipeDetail extends Component
     /** @var int[] Selected ingredient IDs for cart addition */
     public array $selectedIngredientIds = [];
 
+    /** @var array<int, int> ingredient id => variation id the customer chose instead of the default */
+    public array $chosen = [];
+
     public bool $includeOptional = true;
 
     public bool $addedSuccess = false;
@@ -91,25 +94,30 @@ class RecipeDetail extends Component
         }
     }
 
+    /**
+     * "Choose another size": use one of the variations the admin linked to this ingredient.
+     */
+    public function chooseVariation(int $ingredientId, int $variationId): void
+    {
+        $ingredient = $this->recipe->ingredients->firstWhere('ingredient_id', $ingredientId)?->ingredient;
+        $option = $ingredient?->options->first(fn ($o) => $o->product_variation_id === $variationId);
+
+        if ($option?->variation?->isOrderable()) {
+            $this->chosen[$ingredientId] = $variationId;
+        }
+    }
+
     public function addIngredientsToCart(AddRecipeToCart $action): void
     {
         $result = $action->handle(
             recipe: $this->recipe,
             people: $this->people,
             onlyIngredientIds: $this->selectedIngredientIds,
-            includeOptional: $this->includeOptional
+            includeOptional: $this->includeOptional,
+            chosen: $this->chosen,
         );
 
-        $this->lastAddedCount = count($result['added']);
-        $this->addedSuccess = true;
-
-        $this->dispatch('cart-updated');
-
-        if ($this->lastAddedCount > 0) {
-            session()->flash('cart_success', "Added {$this->lastAddedCount} ingredients for {$this->people} servings to your basket!");
-        } else {
-            session()->flash('cart_warning', 'No buyable ingredients were selected.');
-        }
+        $this->announceAdded(count($result['added']), count($result['skipped']));
     }
 
     public function addAllIngredients(AddRecipeToCart $action): void
@@ -118,27 +126,36 @@ class RecipeDetail extends Component
             recipe: $this->recipe,
             people: $this->people,
             onlyIngredientIds: null,
-            includeOptional: true
+            includeOptional: true,
+            chosen: $this->chosen,
         );
 
-        $this->lastAddedCount = count($result['added']);
-        $this->addedSuccess = true;
+        $this->announceAdded(count($result['added']), count($result['skipped']));
+    }
+
+    private function announceAdded(int $added, int $skipped): void
+    {
+        $this->lastAddedCount = $added;
+        $this->addedSuccess = $added > 0;
 
         $this->dispatch('cart-updated');
 
-        if ($this->lastAddedCount > 0) {
-            session()->flash('cart_success', "Added all {$this->lastAddedCount} ingredients to your basket!");
+        if ($added > 0) {
+            $message = trans_choice(':count ingredient added to your basket|:count ingredients added to your basket', $added, ['count' => $added]);
+            if ($skipped > 0) {
+                $message .= ' '.trans_choice('(:count is out of stock)|(:count are out of stock)', $skipped, ['count' => $skipped]);
+            }
+            $this->dispatch('toast', message: $message, type: 'success', link: route('cart'), linkLabel: __('View basket'));
         } else {
-            session()->flash('cart_warning', 'No ingredients available to add right now.');
+            $this->dispatch('toast', message: __('Nothing could be added: those ingredients are out of stock right now.'), type: 'warning');
         }
     }
 
-    public function addSingleVariation(int $variationId, int $quantity = 1): void
+    public function addSingleVariation(int $variationId): void
     {
-        // The card shows how many packs this many servings need; add that many (capped).
-        app(Cart::class)->add($variationId, max(1, min($quantity, 20)));
+        app(Cart::class)->add($variationId, 1);
         $this->dispatch('cart-updated');
-        session()->flash('cart_success', 'Ingredient added to your basket!');
+        $this->dispatch('toast', message: __('Ingredient added to your basket'), type: 'success', link: route('cart'), linkLabel: __('View basket'));
     }
 
     /**
@@ -186,7 +203,7 @@ class RecipeDetail extends Component
 
     public function render(RecipeResolver $resolver)
     {
-        $resolved = $resolver->resolve($this->recipe, $this->people);
+        $resolved = $resolver->resolve($this->recipe, $this->people, 'preferred', $this->chosen);
         $this->seo();
 
         // Find recipes for "Cook Next"

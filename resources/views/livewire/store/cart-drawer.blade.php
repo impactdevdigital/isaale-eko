@@ -28,6 +28,17 @@
 
             <x-store.budget-panel variant="drawer" :budget="$budget" :suggestions="$budgetSuggestions" class="mb-6" />
 
+            @if ($lines->isNotEmpty())
+                @php($allSelected = $lines->every->selected)
+                <div class="flex items-center justify-between pb-4">
+                    <button type="button" wire:click="toggleAll" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" class="flex items-center gap-3 text-[14px] font-bold">
+                        <x-store.checkbox :checked="$allSelected" />
+                        {{ __('Select all items') }}
+                    </button>
+                    <button type="button" wire:click="removeSelected" @disabled(! $lines->contains->selected) class="text-[12px] text-body-muted underline disabled:no-underline disabled:opacity-40">{{ __('Remove selected') }}</button>
+                </div>
+            @endif
+
             @forelse ($lines as $id => $line)
                 @php($product = $line->variation->product)
                 <div wire:key="line-{{ $id }}" @class(['flex flex-col gap-3 py-4', 'border-t border-grayscale-40' => ! $loop->first, 'pt-0' => $loop->first])>

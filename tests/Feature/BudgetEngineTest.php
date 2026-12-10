@@ -132,8 +132,8 @@ test('meals are scaled to the party, ranked, varied and capped at three, with th
     $jollof = app(BudgetBuilder::class)->option('recipe:'.$this->jollof->id, 4, 6000);
     expect($jollof->totalCents())->toBe(1499 + 399 + 1299);
 
-    // For 8 people it doubles.
-    expect(app(BudgetBuilder::class)->option('recipe:'.$this->jollof->id, 8, 10000)->totalCents())->toBe(2 * (1499 + 399 + 1299));
+    // The number of people no longer multiplies the shopping: still one of each.
+    expect(app(BudgetBuilder::class)->option('recipe:'.$this->jollof->id, 8, 10000)->totalCents())->toBe(1499 + 399 + 1299);
 });
 
 test('when the best products are over budget the cheaper approved option is used', function () {
@@ -170,8 +170,8 @@ test('shop this meal adds the priced items and sets the budget on the basket', f
         ->assertSee('Added everything for Sunday Spread')
         ->assertDispatched('cart-open');
 
-    // Jollof (best rice) + two plantain + one palm oil for 4 people.
-    expect(app(Cart::class)->subtotalCents())->toBe(1499 + 399 + 1299 + 2 * 349 + 899)
+    // Jollof (best rice) + plantain + palm oil: one of each.
+    expect(app(Cart::class)->subtotalCents())->toBe(1499 + 399 + 1299 + 349 + 899)
         ->and(app(BudgetBuilder::class)->budget())->toBe(5000);
 });
 

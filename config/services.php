@@ -37,7 +37,9 @@ return [
 
     // Google Analytics 4, e.g. G-XXXXXXXXXX. Off until set. See App\Services\Analytics.
     'google_analytics' => [
-        'measurement_id' => env('GA_MEASUREMENT_ID'),
+        // Only the real (production) site reports to Google. Staging and local copies never do,
+        // even if an ID is copied into their settings, so test traffic cannot pollute the live numbers.
+        'measurement_id' => env('APP_ENV') === 'production' ? env('GA_MEASUREMENT_ID') : null,
     ],
 
     // Search Console / Bing Webmaster ownership tags (the "content" value only).

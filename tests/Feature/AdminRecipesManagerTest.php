@@ -560,21 +560,62 @@ test('Google gets the real ingredient names in the recipe markup', function () {
     $this->get('/kitchen/ogbono-soup')->assertSee('"recipeIngredient":["Ogbono (ground)"]', false);
 });
 
-test('People per pack sets how many packs a recipe needs, shows on the card and is what gets added', function () {
-    $recipe = unlinkedRecipe(['base_servings' => 4]);
-    $recipe->ingredients()->first()->update(['people_per_pack' => 2]);   // one pack covers 2 people
+test('a recipe adds one of each ingredient, and a sold-out ingredient offers the other linked sizes', function () {
+    $recipe = unlinkedRecipe(['base_servings' => 8]);
     Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
 
     $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
-    $variation = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $soldOut = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 0]);
+    $other = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '500g', 'price_cents' => 1450, 'stock_quantity' => 9]);
     $ingredient = $recipe->ingredients()->first()->ingredient;
-    Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
-        ->set('selectedVariationId', $variation->id)->call('addProductOption');
+    foreach ([[$soldOut, 1], [$other, 2]] as [$v, $rank]) {
+        Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
+            ->set('selectedVariationId', $v->id)->set('optionRank', $rank)->call('addProductOption');
+    }
 
-    // 4 servings / 2 people per pack = 2 packs, and the card says so.
-    $this->get('/kitchen/ogbono-soup')->assertOk()->assertSee('2 packs for 4 servings');
+    // The first-ranked size is sold out, so the in-stock size is offered and the sold-out one is listed as such.
+    $this->get('/kitchen/ogbono-soup')->assertOk()->assertSee('Choose another size')->assertSee('(out of stock)');
 
-    $line = app(\App\Services\Kitchen\RecipeResolver::class)->resolve($recipe->fresh(), 4)->lines->first();
-    expect($line->quantity)->toBe(2);
-    expect(app(\App\Services\Kitchen\RecipeResolver::class)->resolve($recipe->fresh(), 6)->lines->first()->quantity)->toBe(3);
+    $line = app(\App\Services\Kitchen\RecipeResolver::class)->resolve($recipe->fresh(), 8)->lines->first();
+    expect($line->variation->id)->toBe($other->id)->and($line->quantity)->toBe(1)->and($line->choices)->toHaveCount(2);
+
+    // Everything sold out: the card says so and still points at the linked sizes.
+    $other->update(['stock_quantity' => 0]);
+    $this->get('/kitchen/ogbono-soup')->assertOk()->assertSee('Out of stock')->assertSee('See other sizes');
+});
+
+test('choosing another size swaps what gets added, and adding shows a pop-up message', function () {
+    $recipe = unlinkedRecipe(['base_servings' => 4]);
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $small = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $big = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '500g', 'price_cents' => 1450, 'stock_quantity' => 9]);
+    $ingredient = $recipe->ingredients()->first()->ingredient;
+    foreach ([[$small, 1], [$big, 2]] as [$v, $rank]) {
+        Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
+            ->set('selectedVariationId', $v->id)->set('optionRank', $rank)->call('addProductOption');
+    }
+
+    Livewire::test(\App\Livewire\Store\Kitchen\RecipeDetail::class, ['recipe' => $recipe->fresh()])
+        ->call('chooseVariation', $ingredient->id, $big->id)
+        ->assertSet('chosen', [$ingredient->id => $big->id])
+        ->call('addIngredientsToCart')
+        ->assertDispatched('toast');
+
+    $cart = app(\App\Support\Cart::class);
+    expect($cart->quantity($big->id))->toBe(1)->and($cart->quantity($small->id))->toBe(0);
+});
+
+test('the cart drawer can remove the selected items', function () {
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $a = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $b = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '500g', 'price_cents' => 1450, 'stock_quantity' => 9]);
+    $cart = app(\App\Support\Cart::class);
+    $cart->add($a->id);
+    $cart->add($b->id);
+    $cart->toggle($b->id);   // unticked, so it stays
+
+    Livewire::test(\App\Livewire\Store\CartDrawer::class)->assertSee('Remove selected')->call('removeSelected');
+
+    expect($cart->quantity($a->id))->toBe(0)->and($cart->quantity($b->id))->toBe(1);
 });

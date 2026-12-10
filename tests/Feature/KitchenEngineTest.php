@@ -78,16 +78,15 @@ class KitchenEngineTest extends TestCase
 
         $resolver = app(RecipeResolver::class);
 
-        // 4 people: ceil(4/4) / 1.0 = 1 pack
+        // One of each ingredient, whatever the servings
         $resolved4 = $resolver->resolve($recipe, 4);
         $this->assertCount(1, $resolved4->lines);
         $this->assertEquals(1, $resolved4->lines[0]->quantity);
         $this->assertEquals(1200, $resolved4->totalCents());
 
-        // 5 people: ceil(5/4) / 1.0 = 2 packs
         $resolved5 = $resolver->resolve($recipe, 5);
-        $this->assertEquals(2, $resolved5->lines[0]->quantity);
-        $this->assertEquals(2400, $resolved5->totalCents());
+        $this->assertEquals(1, $resolved5->lines[0]->quantity);
+        $this->assertEquals(1200, $resolved5->totalCents());
     }
 
     public function test_recipe_validator_detects_problems_and_approve_recipe_enforces_them(): void
@@ -250,7 +249,7 @@ class KitchenEngineTest extends TestCase
             ->call('addIngredientsToCart')
             ->assertDispatched('cart-updated');
 
-        $this->assertEquals(2, app(Cart::class)->count()); // 5 people with 4/pack = 2 packs
+        $this->assertEquals(1, app(Cart::class)->count()); // one of each ingredient, whatever the servings
     }
 
     public function test_recipe_detail_returns_404_for_draft_recipes(): void
@@ -297,8 +296,8 @@ class KitchenEngineTest extends TestCase
             ->call('addMissingToCart', $recipe->id)
             ->assertDispatched('cart-updated');
 
-        // Only the missing ingredient (Yam) was added to the cart, scaled for 4 people (2 packs of 2-person portions)
-        $this->assertEquals(2, app(Cart::class)->count());
-        $this->assertEquals(1800, app(Cart::class)->subtotalCents());
+        // Only the missing ingredient (Yam) was added to the cart, one of it
+        $this->assertEquals(1, app(Cart::class)->count());
+        $this->assertEquals(900, app(Cart::class)->subtotalCents());
     }
 }

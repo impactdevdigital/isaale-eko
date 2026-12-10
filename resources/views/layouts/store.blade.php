@@ -53,6 +53,7 @@
     <x-store.footer />
 
     <livewire:store.cart-drawer />
+    <x-store.toast />
     @guest
         <livewire:store.sign-in />
     @endguest

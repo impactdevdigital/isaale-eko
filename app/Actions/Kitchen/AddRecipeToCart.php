@@ -15,11 +15,12 @@ class AddRecipeToCart
      * @param int $people
      * @param int[]|null $onlyIngredientIds null means "everything available"; or pass the ids the customer ticked.
      * @param bool $includeOptional
+     * @param array<int, int> $chosen ingredient id => variation id picked by the customer
      * @return array{added: array, skipped: array}
      */
-    public function handle(Recipe $recipe, int $people, ?array $onlyIngredientIds = null, bool $includeOptional = false): array
+    public function handle(Recipe $recipe, int $people, ?array $onlyIngredientIds = null, bool $includeOptional = false, array $chosen = []): array
     {
-        $resolved = $this->resolver->resolve($recipe, $people);
+        $resolved = $this->resolver->resolve($recipe, $people, 'preferred', $chosen);
         $added = [];
         $skipped = [];
 

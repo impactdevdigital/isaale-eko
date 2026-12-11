@@ -47,3 +47,19 @@ test('Google Analytics is switched on only in production', function () {
     expect($config)->toContain("env('APP_ENV') === 'production' ? env('GA_MEASUREMENT_ID') : null");
     expect(config('services.google_analytics.measurement_id'))->toBeNull();   // the test environment is not production
 });
+
+test('the orders demo command adds marked orders and customers, removes only them, and refuses production', function () {
+    demoCatalogue();
+    $real = User::factory()->create();
+
+    $this->artisan('orders:demo', ['--count' => 12])->assertSuccessful();
+    expect(\App\Models\Order::where('number', 'like', 'DEMO-%')->count())->toBe(12)
+        ->and(\App\Models\OrderItem::count())->toBeGreaterThan(11)
+        ->and(\App\Models\Order::first()->statusEvents()->count())->toBeGreaterThan(0);
+
+    $this->artisan('orders:demo', ['--clear' => true])->assertSuccessful();
+    expect(\App\Models\Order::count())->toBe(0)->and(User::whereKey($real->id)->exists())->toBeTrue();
+
+    app()->detectEnvironment(fn () => 'production');
+    $this->artisan('orders:demo')->assertFailed();
+});

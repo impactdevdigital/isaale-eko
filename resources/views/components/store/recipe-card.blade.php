@@ -1,4 +1,5 @@
 @props(['recipe'])
+@php($items = $recipe->cardProducts())
 
 <article {{ $attributes->merge(['class' => 'flex flex-col overflow-hidden rounded-sm border border-grayscale-40 bg-surface']) }}>
     <div class="relative flex h-[190px] flex-col justify-end p-[23px] text-white">
@@ -14,13 +15,13 @@
     </div>
 
     <div class="flex snap-x overflow-x-auto border-b border-grayscale-40 [scrollbar-width:none]">
-        @foreach ($recipe->products as $ingredient)
+        @foreach ($items as $ingredient)
             <x-store.product-card :product="$ingredient" compact class="w-[110px] shrink-0 snap-start" />
         @endforeach
     </div>
 
-    <button type="button" x-data @click="$dispatch('cart-add-many', { variations: @js($recipe->products->filter->inStock()->pluck('defaultVariation.id')->values()) })" class="flex h-10 items-center justify-center gap-[7px] bg-grayscale-20 text-[11px] leading-[14px] font-extrabold text-ink transition-colors hover:bg-grayscale-30">
-        Add all {{ $recipe->products->count() }} ingredients
+    <button type="button" x-data @click="$dispatch('cart-add-many', { variations: @js($items->filter->inStock()->pluck('defaultVariation.id')->values()) })" class="flex h-10 items-center justify-center gap-[7px] bg-grayscale-20 text-[11px] leading-[14px] font-extrabold text-ink transition-colors hover:bg-grayscale-30">
+        Add all {{ $items->count() }} ingredients
         <x-store.icon name="plus" />
     </button>
 </article>

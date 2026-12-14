@@ -138,7 +138,7 @@ class RecipeDetail extends Component
         $this->lastAddedCount = $added;
         $this->addedSuccess = $added > 0;
 
-        $this->dispatch('cart-updated');
+        $this->dispatch('cart-updated', count: app(Cart::class)->count());
 
         if ($added > 0) {
             $message = trans_choice(':count ingredient added to your basket|:count ingredients added to your basket', $added, ['count' => $added]);
@@ -154,7 +154,7 @@ class RecipeDetail extends Component
     public function addSingleVariation(int $variationId): void
     {
         app(Cart::class)->add($variationId, 1);
-        $this->dispatch('cart-updated');
+        $this->dispatch('cart-updated', count: app(Cart::class)->count());
         $this->dispatch('toast', message: __('Ingredient added to your basket'), type: 'success', link: route('cart'), linkLabel: __('View basket'));
     }
 

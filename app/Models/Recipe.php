@@ -50,6 +50,35 @@ class Recipe extends Model
         return $this->belongsToMany(Product::class)->withPivot('sort_order')->orderByPivot('sort_order');
     }
 
+    /**
+     * Products to show on a recipe card: the ones linked directly to the recipe, or else the
+     * best product (in stock first, then by rank) for each ingredient the admin has linked.
+     *
+     * @return \Illuminate\Support\Collection<int, Product>
+     */
+    public function cardProducts(): \Illuminate\Support\Collection
+    {
+        if ($this->products->isNotEmpty()) {
+            return $this->products;
+        }
+
+        $ids = $this->ingredients()
+            ->with('ingredient.options.variation.product')
+            ->orderBy('sort_order')->get()
+            ->map(function ($ri) {
+                $options = $ri->ingredient?->options->filter(fn ($o) => $o->variation?->product);
+
+                return ($options?->first(fn ($o) => $o->variation->isOrderable()) ?? $options?->first())?->variation?->product_id;
+            })
+            ->filter()->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return Product::forCard()->whereIn('id', $ids)->get()->sortBy(fn ($p) => $ids->search($p->id))->values();
+    }
+
     /** Food Stories and Brand Updates linked to this recipe. */
     public function stories(): BelongsToMany
     {

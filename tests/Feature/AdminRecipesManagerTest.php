@@ -619,3 +619,32 @@ test('the cart drawer can remove the selected items', function () {
 
     expect($cart->quantity($a->id))->toBe(0)->and($cart->quantity($b->id))->toBe(1);
 });
+
+test('a featured recipe on the homepage shows the products linked through its ingredients', function () {
+    $recipe = unlinkedRecipe();
+    $recipe->update(['is_featured' => true, 'image' => 'images/recipe.jpg']);
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $v = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $ingredient = $recipe->ingredients()->first()->ingredient;
+    Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
+        ->set('selectedVariationId', $v->id)->call('addProductOption');
+
+    $this->get('/')->assertOk()->assertSee('Ogbono Seeds')->assertSee('Add all 1 ingredients');
+});
+
+test('adding recipe ingredients refreshes the basket drawer and sends the new count', function () {
+    $recipe = unlinkedRecipe();
+    Livewire::test(RecipesManager::class)->call('approveRecipeAction', $recipe->id);
+    $product = testProduct('Ogbono Seeds', 'ogbono-seeds');
+    $v = \App\Models\ProductVariation::create(['product_id' => $product->id, 'name' => '200g', 'price_cents' => 650, 'stock_quantity' => 9]);
+    $ingredient = $recipe->ingredients()->first()->ingredient;
+    Livewire::test(RecipesManager::class)->call('openManageOptions', $ingredient->id)
+        ->set('selectedVariationId', $v->id)->call('addProductOption');
+
+    Livewire::test(\App\Livewire\Store\Kitchen\RecipeDetail::class, ['recipe' => $recipe->fresh()])
+        ->call('addAllIngredients')->assertDispatched('cart-updated', count: 1);
+
+    // The drawer re-renders on that event and lists the ingredient.
+    Livewire::test(\App\Livewire\Store\CartDrawer::class)->dispatch('cart-updated', count: 1)->assertSee('Ogbono Seeds');
+});

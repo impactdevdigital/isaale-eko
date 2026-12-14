@@ -128,7 +128,7 @@ class CookWithWhatIHave extends Component
             includeOptional: false
         );
 
-        $this->dispatch('cart-updated');
+        $this->dispatch('cart-updated', count: app(\App\Support\Cart::class)->count());
 
         $addedCount = count($result['added']);
         if ($addedCount > 0) {

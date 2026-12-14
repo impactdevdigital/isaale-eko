@@ -81,6 +81,12 @@ class CartDrawer extends Component
         $this->broadcastCount();
     }
 
+    #[On('cart-updated')]
+    public function refresh(): void
+    {
+        // Re-render when the basket changes elsewhere on the page (e.g. "Add all ingredients").
+    }
+
     protected function budgetPeer(): string
     {
         return CartPage::class;

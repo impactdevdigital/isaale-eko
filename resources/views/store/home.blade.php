@@ -139,7 +139,7 @@
                         <a href="{{ route('community') }}" wire:navigate class="inline-flex rounded-full bg-brand-yellow py-3 pl-5 pr-[22px] text-[14px] leading-[18px] font-extrabold transition-colors hover:bg-brand-yellow-60">{{ __('See what’s on') }}</a>
                     </div>
                 </div>
-                <img src="{{ asset('images/store/community/market.webp') }}" alt="A shopper choosing plantain at the market" loading="lazy" class="aspect-[3/2] w-full rounded-xl object-cover lg:h-[440px] lg:aspect-auto">
+                <img src="{{ asset('images/store/community/market.webp') }}" alt="Inside the Ìsàlèè Èkó store on Main Street" loading="lazy" class="aspect-[3/2] w-full rounded-xl object-cover lg:h-[440px] lg:aspect-auto">
             </section>
         </div>
     </div>

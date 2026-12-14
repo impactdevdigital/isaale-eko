@@ -257,7 +257,7 @@
                             <button type="button" @disabled($soldOut) wire:click="addSingleVariation({{ $variation->id }})"
                                     aria-label="Add {{ $product?->localized_name ?? $line->ingredient->name }} to cart"
                                     class="size-8 rounded-lg border border-grayscale-30 bg-white flex items-center justify-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0 shadow-2xs disabled:cursor-not-allowed disabled:opacity-40">
-                                <x-store.icon name="cart" class="size-4" />
+                                <x-store.icon name="bag" class="size-4" />
                             </button>
                         </div>
 

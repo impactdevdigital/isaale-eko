@@ -138,9 +138,9 @@
 
                             @if ($card = $message['recipe'] ?? null)
                                 <div class="flex flex-col gap-3 rounded-md bg-surface p-2.5 sm:p-3"
-                                     x-data="{ picked: [], base: {{ (int) $card['total'] }}, cents: @js(collect($card['lines'])->where('optional', true)->whereNotNull('variation')->mapWithKeys(fn ($l) => [$l['variation'] => (int) $l['cents']])),
+                                     x-data="{ picked: [], base: {{ (int) $card['total'] }}, budget: {{ (int) ($card['budget'] ?? 0) }}, cents: @js(collect($card['lines'])->where('optional', true)->whereNotNull('variation')->mapWithKeys(fn ($l) => [$l['variation'] => (int) $l['cents']])),
                                               fmt: new Intl.NumberFormat(@js(str_replace('_', '-', app()->getLocale() === 'fr' ? 'fr_CA' : 'en_CA')), { style: 'currency', currency: @js(config('shop.currency', 'CAD')) }),
-                                              get total() { return this.base + this.picked.reduce((sum, id) => sum + (this.cents[id] || 0), 0) } }">
+                                              get fits() { return this.total <= this.budget }, get total() { return this.base + this.picked.reduce((sum, id) => sum + (this.cents[id] || 0), 0) } }">
                                     <a href="{{ $card['url'] }}" class="flex items-center gap-3">
                                         @if ($card['image'])
                                             <img src="{{ asset($card['image']) }}" alt="" class="size-14 shrink-0 rounded-md object-cover">
@@ -153,13 +153,12 @@
 
                                     @if ($card['budget'])
                                         @php($fits = $card['total'] <= $card['budget'])
-                                        <div @class(['rounded-md px-3 py-2 text-[12px] leading-4', 'bg-[#DAF4E7] text-[#007D49]' => $fits, 'bg-[#FFF0EC] text-[#B42309]' => ! $fits])>
+                                        <div @class(['rounded-md px-3 py-2 text-[12px] leading-4', 'bg-[#DAF4E7] text-[#007D49]' => $fits, 'bg-[#FFF0EC] text-[#B42309]' => ! $fits])
+                                             :class="{ 'bg-[#DAF4E7] text-[#007D49]': fits, 'bg-[#FFF0EC] text-[#B42309]': ! fits }">
                                             <p class="font-extrabold">{{ __('Your budget: :amount', ['amount' => money($card['budget'])]) }}</p>
-                                            @if ($fits)
-                                                <p>{{ __('These ingredients come to :total, leaving :left.', ['total' => money($card['total']), 'left' => money($card['budget'] - $card['total'])]) }}</p>
-                                            @else
-                                                <p>{{ __('These ingredients come to :total, :over over. Leave out optional items, cook for fewer people, or see Build My Basket in your basket for swaps.', ['total' => money($card['total']), 'over' => money($card['total'] - $card['budget'])]) }}</p>
-                                            @endif
+                                            {{-- Follows the ticked extras: the same wording, worked out in the browser. --}}
+                                            <p x-show="fits" @if (! $fits) x-cloak @endif x-text="@js(__('These ingredients come to :total, leaving :left.')).replace(':total', fmt.format(total / 100)).replace(':left', fmt.format((budget - total) / 100))">{{ __('These ingredients come to :total, leaving :left.', ['total' => money($card['total']), 'left' => money(max(0, $card['budget'] - $card['total']))]) }}</p>
+                                            <p x-show="! fits" @if ($fits) x-cloak @endif x-text="@js(__('These ingredients come to :total, :over over. Leave out optional items, cook for fewer people, or see Build My Basket in your basket for swaps.')).replace(':total', fmt.format(total / 100)).replace(':over', fmt.format((total - budget) / 100))">{{ __('These ingredients come to :total, :over over. Leave out optional items, cook for fewer people, or see Build My Basket in your basket for swaps.', ['total' => money($card['total']), 'over' => money(max(0, $card['total'] - $card['budget']))]) }}</p>
                                             @if ($card['cheaper'])
                                                 <p class="mt-1">{{ __('I picked our lower-priced options (usual choice: :usual).', ['usual' => money($card['usual_total'])]) }}</p>
                                             @endif

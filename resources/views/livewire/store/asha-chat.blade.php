@@ -7,13 +7,17 @@
 @endphp
 
 <div x-data="{
-        open: false, vh: null, top: 0, seen: 0,
+        open: false, vh: null, top: 0, seen: 0, atBottom: true,
         {{-- Phones: size the panel to the visible area so the keyboard and the browser bar never hide the input. --}}
         fit() {
             const v = window.visualViewport;
-            if (! v || window.innerWidth >= 640) { this.vh = null; return }
-            this.vh = Math.round(v.height); this.top = Math.round(v.offsetTop);
+            if (! this.open || ! v || window.innerWidth >= 640) { this.vh = null; return }
+            const vh = Math.round(v.height), top = Math.round(v.offsetTop);
+            if (vh === this.vh && top === this.top) return;
+            this.vh = vh; this.top = top;
+            if (this.atBottom) this.$nextTick(() => { const h = this.$refs.history; if (h) h.scrollTop = h.scrollHeight });
         },
+        track() { const h = this.$refs.history; if (h) this.atBottom = h.scrollTop + h.clientHeight >= h.scrollHeight - 40 },
         {{-- A new shopper message scrolls to the bottom; a new Asha answer scrolls to its start, so long answers are read from the top. --}}
         down(force = false) {
             this.$nextTick(() => {
@@ -28,7 +32,7 @@
             });
         }
      }"
-     x-init="down(true); new MutationObserver(() => down()).observe($refs.history, { childList: true, subtree: true }); fit(); window.visualViewport?.addEventListener('resize', () => fit()); window.visualViewport?.addEventListener('scroll', () => fit())"
+     x-init="down(true); new MutationObserver(() => down()).observe($refs.history, { childList: true, subtree: true }); fit(); window.visualViewport?.addEventListener('resize', () => fit()); window.visualViewport?.addEventListener('scroll', () => fit()); $watch('open', v => document.documentElement.classList.toggle('overflow-hidden', v && window.innerWidth < 640))"
      @cart-open.window="open = false"
      @keydown.escape.window="open = false">
 
@@ -39,7 +43,7 @@
     </button>
 
     <section x-show="open" x-cloak aria-label="{{ __('Ask Asha') }}"
-             x-bind:style="vh ? `height:${vh}px;top:${top}px;bottom:auto` : ''"
+             :style="vh ? { height: vh + 'px', top: top + 'px', bottom: 'auto' } : {}"
              class="fixed inset-0 z-40 flex flex-col gap-2 bg-surface p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(760px,calc(100dvh-2rem))] sm:w-[440px] sm:gap-4 sm:rounded-[32px] sm:pb-5 sm:border sm:border-[#DEDEDE] sm:p-5 sm:shadow-[0_12px_40px_rgb(0_0_0/0.18)]">
 
         <header class="flex items-center gap-3">
@@ -51,10 +55,10 @@
             <button type="button" wire:click="clear" class="flex h-10 items-center gap-1.5 rounded-full border border-[#DEDEDE] px-3 text-[12px] font-extrabold sm:h-[34px]">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="size-3.5" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 12h8l1-12" /></svg>{{ __('Clear') }}
             </button>
-            <button type="button" @click="open = false" class="flex size-10 items-center justify-center rounded-full border border-[#DEDEDE] sm:size-[34px]" aria-label="{{ __('Close') }}"><x-store.icon name="close" class="size-4" /></button>
+            <button type="button" @click="open = false; vh = null" class="flex size-10 items-center justify-center rounded-full border border-[#DEDEDE] sm:size-[34px]" aria-label="{{ __('Close') }}"><x-store.icon name="close" class="size-4" /></button>
         </header>
 
-        <div x-ref="history" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-[#DEDEDE] bg-[#FAFAFA] px-2 py-4 sm:rounded-3xl sm:px-3 sm:py-5" aria-live="polite">
+        <div x-ref="history" @scroll.passive="track()" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-[#DEDEDE] bg-[#FAFAFA] px-2 py-4 sm:rounded-3xl sm:px-3 sm:py-5" aria-live="polite">
             <p class="text-center text-[12px] font-medium text-[#97A6B8]">{{ __('Today') }}</p>
             <p class="-mt-2 text-center text-[11px] leading-[14px] text-body-muted sm:hidden">{{ __('Asha is an AI and can make mistakes. Check allergy information on the packaging and confirm important details with the store.') }}</p>
 

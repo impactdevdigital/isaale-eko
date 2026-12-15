@@ -10,15 +10,15 @@ class StoreHoursSeeder extends Seeder
     public function run(): void
     {
         // 0 = Sunday, 1 = Monday ... 6 = Saturday
-        // Mon-Sat: 09:00 - 19:00, Sun: Closed
+        // Mon-Sat: 09:00 - 20:00, Sun: Closed
         $schedule = [
             0 => null, // Closed
-            1 => ['09:00', '19:00'],
-            2 => ['09:00', '19:00'],
-            3 => ['09:00', '19:00'],
-            4 => ['09:00', '19:00'],
-            5 => ['09:00', '19:00'],
-            6 => ['09:00', '19:00'],
+            1 => ['09:00', '20:00'],
+            2 => ['09:00', '20:00'],
+            3 => ['09:00', '20:00'],
+            4 => ['09:00', '20:00'],
+            5 => ['09:00', '20:00'],
+            6 => ['09:00', '20:00'],
         ];
 
         foreach ($schedule as $weekday => $hours) {

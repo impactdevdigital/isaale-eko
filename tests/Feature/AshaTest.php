@@ -244,3 +244,36 @@ it('opens a small basket in the chat and changes quantities there', function () 
     $chat->call('removeItem', $variation->id);
     expect(app(Cart::class)->count())->toBe(0);
 });
+
+it('adds only the required ingredients unless optional ones are ticked', function () {
+    $this->seed(DemoCatalogSeeder::class);
+    $this->seed(KitchenSeeder::class);
+    $recipe = Recipe::approved()->get()->first(function (Recipe $r) {
+        $lines = collect(app(\App\Services\Kitchen\RecipeResolver::class)->resolve($r, 4)->lines);
+
+        return $lines->contains(fn ($l) => $l->role !== 'required' && $l->available())
+            && $lines->contains(fn ($l) => $l->role === 'required' && $l->available());
+    });
+    expect($recipe)->not->toBeNull();
+
+    $ask = function () use ($recipe) {
+        geminiSays(['reply' => 'Here is what you need.', 'recipe_id' => $recipe->id, 'people' => 4]);
+
+        return Livewire::test(AshaChat::class)->set('question', 'Something for '.$recipe->title)->call('send');
+    };
+
+    $chat = $ask();
+    $lines = collect($chat->get('messages.1.recipe.lines'))->filter(fn ($l) => $l['variation']);
+    $required = $lines->where('optional', false);
+    $optional = $lines->where('optional', true);
+    $chat->assertSee('Total (required items)');
+
+    $chat->call('addRecipe', 1, []);
+    expect(app(Cart::class)->count())->toBe((int) $required->sum('quantity'));
+
+    // Ticking an optional item adds it as well.
+    session()->forget('cart');
+    $chat = $ask();
+    $chat->call('addRecipe', 1, [$optional->first()['variation']]);
+    expect(app(Cart::class)->count())->toBe((int) ($required->sum('quantity') + $optional->first()['quantity']));
+});

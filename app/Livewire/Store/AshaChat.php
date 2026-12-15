@@ -284,9 +284,13 @@ class AshaChat extends Component
     // ----- Recipes and budget -----------------------------------------------
 
     /**
-     * Add one recipe card's ingredients, in their quantities, to the basket.
+     * Add one recipe card's required ingredients, in their quantities, to the
+     * basket, plus any optional ones the shopper ticked. Optional items are
+     * never added unless ticked, so the basket matches the total shown.
+     *
+     * @param  array<int, int|string>  $optional  variation ids of the ticked optional items
      */
-    public function addRecipe(int $index): void
+    public function addRecipe(int $index, array $optional = []): void
     {
         $card = $this->messages[$index]['recipe'] ?? null;
 
@@ -297,7 +301,13 @@ class AshaChat extends Component
         $cart = app(Cart::class);
         $added = 0;
 
+        $ticked = array_map('intval', $optional);
+
         foreach ($card['lines'] as $line) {
+            if ($line['optional'] && ! in_array($line['variation'], $ticked, true)) {
+                continue;
+            }
+
             if ($line['variation'] && $cart->add($line['variation'], $line['quantity'])) {
                 $added++;
             }

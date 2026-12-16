@@ -84,7 +84,9 @@
                             </template>
                         </button>
                         <span class="h-3 w-px bg-grayscale-30" aria-hidden="true"></span>
-                        <div class="flex items-center gap-2">
+                        {{-- One dot per review is wider than a phone screen, so phones get a counter instead. --}}
+                        <span class="text-[12px] font-bold tabular-nums text-ink md:hidden" x-text="(current + 1) + ' / ' + reviews.length"></span>
+                        <div class="hidden items-center gap-2 md:flex">
                             <template x-for="(review, index) in reviews" :key="index">
                                 <button type="button" @click="goTo(index)"
                                         :class="current === index ? 'w-6 bg-ink' : 'size-2 bg-grayscale-40 hover:bg-grayscale-60'"

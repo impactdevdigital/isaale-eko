@@ -76,7 +76,7 @@
             <div class="grid grid-cols-3 gap-2.5 md:grid-cols-4 lg:grid-cols-8 lg:gap-[9px]">
                 @foreach ($categories as $category)
                     <a href="{{ route('shop', ['category' => $category->slug]) }}" @class(['group flex flex-col overflow-hidden rounded-sm border border-grayscale-40 bg-surface pb-3 transition-colors hover:border-ink', 'max-md:hidden' => $loop->index >= 6])>
-                        <img src="{{ asset($category->image) }}" alt="" loading="lazy" class="aspect-[152/125] w-full object-cover">
+                        <img src="{{ asset($category->image).'?v=2' }}" alt="" loading="lazy" class="aspect-[152/125] w-full object-cover">
                         <span class="flex items-center justify-between gap-2 px-2.5 pt-2.5">
                             <span class="text-[11px] leading-[14px] font-bold">{{ $category->localized_name }}</span>
                             <x-store.icon name="arrow-right" class="size-[15px] shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -139,7 +139,7 @@
                         <a href="{{ route('community') }}" wire:navigate class="inline-flex rounded-full bg-brand-yellow py-3 pl-5 pr-[22px] text-[14px] leading-[18px] font-extrabold transition-colors hover:bg-brand-yellow-60">{{ __('See what’s on') }}</a>
                     </div>
                 </div>
-                <img src="{{ asset('images/store/community/market.webp') }}" alt="Inside the Ìsàlèè Èkó store on Main Street" loading="lazy" class="aspect-[3/2] w-full rounded-xl object-cover lg:h-[440px] lg:aspect-auto">
+                <img src="{{ asset('images/store/community/market.webp?v=2') }}" alt="Inside the Ìsàlèè Èkó store on Main Street" loading="lazy" class="aspect-[3/2] w-full rounded-xl object-cover lg:h-[440px] lg:aspect-auto">
             </section>
         </div>
     </div>

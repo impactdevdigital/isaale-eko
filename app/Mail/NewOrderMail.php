@@ -29,6 +29,6 @@ class NewOrderMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.new-order');
+        return new Content(view: 'mail.html.new-order', text: 'mail.new-order');
     }
 }

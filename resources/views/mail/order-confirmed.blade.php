@@ -24,7 +24,7 @@ Subtotal: {{ money($order->subtotal_cents) }}
 Total: {{ money($order->total_cents) }} {{ match (true) {
     $order->status === \App\Models\Order::STATUS_PAID => $order->payment_method === 'etransfer' ? '(paid by e-Transfer)' : '(paid)',
     $order->isAwaitingETransfer() => '(to send by Interac e-Transfer)',
-    default => '(pay at pickup)',
+    default => '(not paid yet)',
 } }}
 Payment method: {{ $order->paymentMethodLabel() }}
 

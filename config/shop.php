@@ -13,8 +13,7 @@ return [
         // The store's own listing, the same one the site header links to.
         'map_url' => 'https://www.google.com/maps/place/%C3%8Csal%C3%A8%C3%A8+%C3%88k%C3%B2/@45.2753734,-66.0789801,17z/data=!3m1!4b1!4m6!3m5!1s0x4ca7b34f93111275:0xf3bb0621841cf6d5!8m2!3d45.2753734!4d-66.0789801!16s%2Fg%2F11vx3g_llm',
 
-        // Customers pick a window of this many hours; capacity is per window.
-        'window_hours' => 2,
+        // How many orders one pickup slot takes. Slot length is set in Admin > Settings.
         'window_capacity' => (int) env('SHOP_PICKUP_WINDOW_CAPACITY', 20),
     ],
 

@@ -364,7 +364,7 @@
     @endif
 
     @if ($modal === 'slot')
-        <x-store.modal title="Choose your pickup slot" subtitle="Select a day, then a two-hour window to collect your order." width="max-w-[800px]">
+        <x-store.modal title="Choose your pickup slot" subtitle="Select a day, then a time to collect your order." width="max-w-[800px]">
             <div class="grid gap-6 md:grid-cols-2">
                 <div>
                     <p class="text-[15px] font-bold">1. Choose a day</p>
@@ -388,12 +388,12 @@
 
                 <div>
                     <p class="text-[15px] font-bold">2. Choose a time</p>
-                    <div class="mt-3 flex flex-col gap-2">
+                    <div class="mt-3 flex max-h-[360px] flex-col gap-2 overflow-y-auto pr-1">
                         @forelse ($windows as $window)
                             @php($value = $window['start']->toIso8601String())
                             <button type="button" wire:click="$set('slotStart', '{{ $value }}')" @disabled(! $window['available']) wire:key="window-{{ $value }}"
                                     @class([
-                                        'flex h-11 items-center gap-3 rounded-sm border px-4 text-[15px]',
+                                        'flex h-11 shrink-0 items-center gap-3 rounded-sm border px-4 text-[15px]',
                                         'border-brand-yellow border-2 bg-brand-yellow-0' => $slotStart === $value,
                                         'border-grayscale-40 hover:border-ink' => $slotStart !== $value && $window['available'],
                                         'cursor-not-allowed border-grayscale-30 bg-grayscale-20 text-grayscale-60' => ! $window['available'],
@@ -406,7 +406,7 @@
                             <p class="text-body-sm text-body-muted">Choose a day to see pickup times.</p>
                         @endforelse
                     </div>
-                    <p class="mt-3 text-body-sm text-body-muted">Full windows and closed days cannot be selected.</p>
+                    <p class="mt-3 text-body-sm text-body-muted">Full times and closed days cannot be selected.</p>
                 </div>
             </div>
 

@@ -21,7 +21,8 @@
     <p style="margin:0 0 4px;font-weight:bold;">{{ $order->fulfilment === 'pickup' ? 'Pickup' : 'Delivery' }}</p>
     <p style="margin:0 0 16px;">
         @if ($order->fulfilment === 'pickup')
-            {{ $order->pickup_starts_at ? \App\Livewire\Store\Checkout::windowLabel(\Carbon\CarbonImmutable::parse($order->pickup_starts_at)) : 'No time chosen' }}
+            Location: <a href="{{ \App\Models\Order::pickupMapUrl() }}" style="color:#111111;text-decoration:underline;">{{ config('shop.pickup.address') }}</a><br>
+            Time: {{ $order->pickupTimeLabel() ?? 'No time chosen' }}
         @else
             {{ $order->delivery_address['street'] ?? '' }}, {{ $order->delivery_address['city'] ?? '' }} {{ $order->delivery_address['postal_code'] ?? '' }}
         @endif

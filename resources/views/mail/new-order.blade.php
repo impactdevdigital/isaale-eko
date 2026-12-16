@@ -30,7 +30,8 @@ Total: {{ money($order->total_cents) }}
 
 @if ($order->fulfilment === 'pickup')
 PICKUP
-{{ $order->pickup_starts_at ? \App\Livewire\Store\Checkout::windowLabel(\Carbon\CarbonImmutable::parse($order->pickup_starts_at)) : 'No time chosen' }}
+Location: {!! config('shop.pickup.address') !!} ({!! \App\Models\Order::pickupMapUrl() !!})
+Time: {{ $order->pickupTimeLabel() ?? 'No time chosen' }}
 @else
 DELIVERY
 {!! $order->delivery_address['street'] ?? '' !!}, {!! $order->delivery_address['city'] ?? '' !!} {!! $order->delivery_address['postal_code'] ?? '' !!}

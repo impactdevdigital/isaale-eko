@@ -29,7 +29,9 @@ Total: {{ money($order->total_cents) }} {{ match (true) {
 Payment method: {{ $order->paymentMethodLabel() }}
 
 @if ($order->fulfilment === 'pickup')
-Collect from our {{ config('shop.pickup.location') }} store: {{ \App\Livewire\Store\Checkout::windowLabel(\Carbon\CarbonImmutable::parse($order->pickup_starts_at)) }}
+Pickup location: {!! config('shop.pickup.address') !!}
+Map: {!! \App\Models\Order::pickupMapUrl() !!}
+Pickup time: {{ $order->pickupTimeLabel() }}
 @else
 Delivering to: {{ $order->delivery_address['street'] }}, {{ $order->delivery_address['city'] }} {{ $order->delivery_address['postal_code'] }}
 @endif

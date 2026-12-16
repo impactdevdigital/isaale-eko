@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Store;
 
+use App\Services\Store\StoreHours;
+use Carbon\CarbonInterface;
 use App\Services\Analytics;
 use App\Livewire\Store\Concerns\SpendsLoyaltyReward;
 use App\Models\Address;
@@ -716,10 +718,20 @@ class Checkout extends Component
     /**
      * "Wednesday 7 Oct 2026 · 11:00–13:00"
      */
-    public static function windowLabel(CarbonImmutable $start): string
+    public static function windowLabel(CarbonImmutable $start, ?CarbonInterface $end = null): string
     {
         $start = $start->setTimezone(config('shop.timezone'));
 
-        return $start->format('l j M Y').' · '.$start->format('H:i').'–'.$start->addHours(config('shop.pickup.window_hours'))->format('H:i');
+        // Without a saved end, a window stops at closing time if that comes first.
+        if (! $end) {
+            $end = $start->addHours(config('shop.pickup.window_hours'));
+            $close = app(StoreHours::class)->hoursFor($start)[1] ?? null;
+
+            if ($close && $close->greaterThan($start) && $close->lessThan($end)) {
+                $end = $close;
+            }
+        }
+
+        return $start->format('l j M Y').' · '.$start->format('H:i').'–'.CarbonImmutable::instance($end)->setTimezone(config('shop.timezone'))->format('H:i');
     }
 }

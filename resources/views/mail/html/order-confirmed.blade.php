@@ -23,8 +23,8 @@
     <p style="margin:0 0 16px;">
         <strong>Payment method:</strong> {{ $order->paymentMethodLabel() }}{{ $order->status === \App\Models\Order::STATUS_PAID ? ' (paid)' : ($waiting ? ' (waiting for your transfer)' : '') }}<br>
         @if ($order->fulfilment === 'pickup')
-            <strong>Pickup:</strong> 333 Main St, Saint John, {{ \App\Livewire\Store\Checkout::windowLabel(\Carbon\CarbonImmutable::parse($order->pickup_starts_at)) }}<br>
-            <span style="color:#666666;">Please wait for the “order ready” message before you come.</span>
+            <strong>Pickup location:</strong> <a href="{{ \App\Models\Order::pickupMapUrl() }}" style="color:#111111;text-decoration:underline;">{{ config('shop.pickup.address') }}</a><br>
+            <strong>Pickup time:</strong> {{ $order->pickupTimeLabel() }}
         @else
             <strong>Delivering to:</strong> {{ $order->delivery_address['street'] }}, {{ $order->delivery_address['city'] }} {{ $order->delivery_address['postal_code'] }}
         @endif

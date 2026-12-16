@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Livewire\Store\Checkout;
 use Illuminate\Support\Str;
 use App\Services\Loyalty\SquareLoyalty;
 use App\Services\Square\OrderSync;
@@ -94,15 +95,24 @@ class Order extends Model
         });
     }
 
+    /** When the customer is collecting, or null for delivery. */
+    public function pickupTimeLabel(): ?string
+    {
+        return $this->pickup_starts_at
+            ? Checkout::windowLabel($this->pickup_starts_at->toImmutable(), $this->pickup_ends_at)
+            : null;
+    }
+
+    public static function pickupMapUrl(): string
+    {
+        return 'https://www.google.com/maps/search/?api=1&query='.urlencode('Isalee Eko, '.config('shop.pickup.address'));
+    }
+
     /** How the order is being paid, as written in emails. */
     public function paymentMethodLabel(): string
     {
-        return match ($this->payment_method) {
-            'card' => 'Debit or credit card',
-            'wallet' => 'Apple Pay or Google Pay',
-            'etransfer' => 'Interac e-Transfer',
-            default => Str::headline((string) $this->payment_method),
-        };
+        // The same names the shopper picked from at checkout.
+        return config("payments.methods.{$this->payment_method}.label") ?? Str::headline((string) $this->payment_method);
     }
 
     public function getRouteKeyName(): string

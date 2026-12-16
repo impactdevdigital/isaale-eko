@@ -3,6 +3,7 @@
 namespace App\Services\Checkout;
 
 use App\Models\Order;
+use App\Models\Setting;
 use App\Services\Store\StoreHours;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -49,10 +50,13 @@ class PickupWindows
         $slots = $this->hours->slotsFor($day);
         $hours = config('shop.pickup.window_hours');
         $windows = collect();
+        $earliest = CarbonImmutable::now()->addMinutes((int) Setting::get('pickup_lead_minutes', 30))->startOfMinute();
 
         for ($start = $open; $start->lessThan($close); $start = $start->addHours($hours)) {
             $end = $start->addHours($hours)->min($close);
-            $hasSlot = $slots->contains(fn ($slot) => $slot->greaterThanOrEqualTo($start) && $slot->lessThan($end));
+            // A window that has already started (or starts before we could have it ready) isn't offered.
+            $hasSlot = $start->greaterThanOrEqualTo($earliest)
+                && $slots->contains(fn ($slot) => $slot->greaterThanOrEqualTo($start) && $slot->lessThan($end));
 
             $windows->push([
                 'start' => $start,

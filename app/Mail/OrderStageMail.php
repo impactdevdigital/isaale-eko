@@ -45,8 +45,10 @@ class OrderStageMail extends Mailable
     {
         [$heading, $body] = match ($this->stage) {
             Order::FULFILMENT_PREPARING => ['Order confirmed and being prepared', 'We have confirmed your order and our team is preparing it now. We will email you again when it is ready.'],
-            Order::FULFILMENT_READY => ['Your order is ready', $this->pickup() ? 'You can come and collect it. Please bring your order number.' : 'It is packed and will be on its way to you.'],
-            default => [$this->pickup() ? 'Order collected' : 'Order delivered', 'Thank you for shopping with us. If anything is not right with your order, just reply to this email.'],
+            Order::FULFILMENT_READY => ['Good news, your order is ready! 🎉', $this->pickup()
+                ? 'Everything is packed and waiting for you. Come on over and collect it, just bring your order number. We can’t wait to see you!'
+                : 'Everything is packed with care and will be on its way to you very soon.'],
+            default => ['Enjoy your goodies! 🧡', 'Thank you so much for shopping with us. It is a real joy to help bring a taste of home to your kitchen, and we hope every meal is a delicious one. We look forward to seeing you again soon! If anything is not quite right, just reply to this email.'],
         };
 
         return ['heading' => $heading, 'body' => $body];

@@ -10,22 +10,23 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Pickup windows (two hours by default) built from the store's opening
- * hours. A window can be chosen when it still has a pickup slot after the
- * lead time and isn't at capacity. Choosing one is not a reservation: it
- * is checked again when the order is placed.
+ * Pickup slots offered at checkout, built from the store's opening hours and
+ * the pickup settings in the admin. A slot can be chosen when it isn't at
+ * capacity. Choosing one is not a reservation: it is checked again when the
+ * order is placed.
  */
 class PickupWindows
 {
     public function __construct(private StoreHours $hours) {}
 
     /**
-     * The next week, including closed days so the calendar reads naturally.
+     * The days that can be booked, including closed days so the calendar reads naturally.
      *
      * @return Collection<int, array{date: CarbonImmutable, open: bool}>
      */
-    public function days(int $count = 7): Collection
+    public function days(?int $count = null): Collection
     {
+        $count ??= max(1, (int) Setting::get('pickup_days_ahead', 7));
         $today = CarbonImmutable::now(config('shop.timezone'))->startOfDay();
 
         return collect(range(0, $count - 1))->map(function (int $offset) use ($today) {
@@ -36,6 +37,9 @@ class PickupWindows
     }
 
     /**
+     * One window per pickup slot, as long as the gap set in Admin > Settings.
+     * Times that have passed (or are too soon to prepare) aren't listed.
+     *
      * @return Collection<int, array{start: CarbonImmutable, end: CarbonImmutable, available: bool}>
      */
     public function windowsFor(CarbonInterface $day): Collection
@@ -46,26 +50,20 @@ class PickupWindows
             return collect();
         }
 
-        [$open, $close] = array_map(fn ($time) => CarbonImmutable::instance($time), $opening);
-        $slots = $this->hours->slotsFor($day);
-        $hours = config('shop.pickup.window_hours');
-        $windows = collect();
-        $earliest = CarbonImmutable::now()->addMinutes((int) Setting::get('pickup_lead_minutes', 30))->startOfMinute();
+        $close = CarbonImmutable::instance($opening[1]);
+        $minutes = self::minutes();
 
-        for ($start = $open; $start->lessThan($close); $start = $start->addHours($hours)) {
-            $end = $start->addHours($hours)->min($close);
-            // A window that has already started (or starts before we could have it ready) isn't offered.
-            $hasSlot = $start->greaterThanOrEqualTo($earliest)
-                && $slots->contains(fn ($slot) => $slot->greaterThanOrEqualTo($start) && $slot->lessThan($end));
+        return $this->hours->slotsFor($day)->map(function ($slot) use ($close, $minutes) {
+            $start = CarbonImmutable::instance($slot);
 
-            $windows->push([
-                'start' => $start,
-                'end' => $end,
-                'available' => $hasSlot && ! $this->isFull($start),
-            ]);
-        }
+            return ['start' => $start, 'end' => $start->addMinutes($minutes)->min($close), 'available' => ! $this->isFull($start)];
+        })->values();
+    }
 
-        return $windows;
+    /** How long one pickup slot lasts. */
+    public static function minutes(): int
+    {
+        return max(1, (int) Setting::get('pickup_step_minutes', 15));
     }
 
     /**

@@ -199,7 +199,7 @@ class Asha
             '- Hours can change on public holidays and some other days. Whenever you give hours, ask the shopper to confirm on our Google Business Profile (https://maps.google.com/?cid=17562637912881559253) or website.',
             '- Orders are placed online and picked up in store. Collection is free, during store hours. Customers should only come once they get the "order ready" notification.',
             '- Home delivery is not available yet. Never promise delivery, quote fees, dates or coverage.',
-            '- Payment online: debit card, credit card, Interac, Google Pay and Apple Pay. In store: the same plus cash. Never ask for card numbers, PINs, passwords or one-time codes.',
+            '- Payment online: debit card, credit card, Google Pay, Apple Pay and Interac e-Transfer (the team confirms the transfer before preparing the order). In store: debit, credit, Interac, Google Pay, Apple Pay and cash. Never ask for card numbers, PINs, passwords or one-time codes.',
             '- Orders cannot be cancelled or changed (no adding, removing or changing items) after they are placed. For exceptional cases, send the shopper to support.',
             '- To change a pickup time, or if the shopper cannot make their pickup slot, they must contact the store directly to confirm any change.',
             '- Report a problem with groceries within '.(int) Setting::get('issue_window_grocery_hours', 24).' hours (food or non-perishable groceries). Food cannot be returned for a change of mind. Non-food items may be considered for return within 7 days if unused, in original packaging and with proof of purchase.',

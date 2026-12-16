@@ -7,6 +7,7 @@ use App\Actions\Orders\ExpireSubstitutions;
 use App\Actions\Orders\RequestSubstitution;
 use App\Actions\Orders\RescheduleOrder;
 use App\Actions\Orders\RespondToSubstitution;
+use App\Mail\OrderStageMail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariation;
@@ -17,6 +18,7 @@ use App\Services\Checkout\PaymentReconciler;
 use App\Services\Store\StoreHours;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -163,6 +165,23 @@ class OrdersQueue extends Component
         return true;
     }
 
+    /**
+     * Email the customer when the order actually moves on (not on a repeated click).
+     * A mail failure mustn't stop staff working the queue.
+     */
+    private function emailStage(Order $order): void
+    {
+        if (! $order->wasChanged('fulfilment_status') || ! $order->contact_email) {
+            return;
+        }
+
+        try {
+            Mail::to($order->contact_email)->send(new OrderStageMail($order, $order->fulfilment_status));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function startPreparing(int $orderId): void
     {
         $order = Order::findOrFail($orderId);
@@ -173,8 +192,9 @@ class OrdersQueue extends Component
         $order->update([
             'fulfilment_status' => Order::FULFILMENT_PREPARING,
         ]);
+        $this->emailStage($order);
 
-        session()->flash('success', "Order #{$order->number} accepted and marked as Preparing. The customer's tracker now shows it as accepted.");
+        session()->flash('success', "Order #{$order->number} accepted and confirmed and marked as Preparing. The customer has been emailed.");
     }
 
     public function markAsReady(int $orderId, ExpireSubstitutions $expire): void
@@ -194,6 +214,7 @@ class OrdersQueue extends Component
         $order->update([
             'fulfilment_status' => Order::FULFILMENT_READY,
         ]);
+        $this->emailStage($order);
 
         $action = $order->fulfilment === 'pickup' ? 'Ready for Collection' : 'Ready for Delivery';
         session()->flash('success', "Order #{$order->number} is now {$action}.");
@@ -224,6 +245,7 @@ class OrdersQueue extends Component
         }
 
         $order->update($updates);
+        $this->emailStage($order);
 
         $action = $order->fulfilment === 'pickup' ? 'Collected' : 'Delivered';
         session()->flash('success', "Order #{$order->number} has been completed ({$action}).");

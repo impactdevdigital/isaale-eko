@@ -8,6 +8,8 @@ To complete it, send an Interac e-Transfer:
 - Message: {{ $order->number }}
 
 We start preparing your order once the transfer arrives. Please send it by {{ $order->placed_at->copy()->addHours($etransfer['hold_hours'])->setTimezone(config('shop.timezone'))->format('l j M, H:i') }} or the order may be cancelled.
+
+Already paid? If you have already sent it, you don’t need to send it again. Someone from our team will confirm your payment, and you will then receive your order confirmation email.
 @else
 Thank you, {{ str($order->contact_name)->before(' ') }} — your order {{ $order->number }} is confirmed.
 @endif

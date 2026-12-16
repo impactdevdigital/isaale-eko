@@ -39,7 +39,7 @@ it('states the customer, items and payment method in both emails', function () {
     $customer = (new OrderConfirmedMail($order))->render();
 
     expect($shop)->toContain('Ada Obi', '+15065550100', 'Palm Oil', '1L', 'Interac e-Transfer', 'NOT PAID YET')
-        ->and($customer)->toContain('Payment method:', 'Interac e-Transfer');
+        ->and($customer)->toContain('Payment method:', 'Interac e-Transfer', 'Already paid?');
 });
 
 it('does not tell the shop again when an e-Transfer is confirmed', function () {
@@ -49,4 +49,23 @@ it('does not tell the shop again when an e-Transfer is confirmed', function () {
 
     Mail::assertNotSent(NewOrderMail::class);
     Mail::assertSent(OrderConfirmedMail::class);
+});
+
+it('emails the customer once at each stage the admin moves the order to', function () {
+    Mail::fake();
+    $order = anOrder(['user_id' => \App\Models\User::factory()->create()->id]);
+    $order->setRelations([]);
+    $order->save();
+
+    $queue = \Livewire\Livewire::test(\App\Livewire\Admin\OrdersQueue::class);
+
+    foreach (['startPreparing', 'startPreparing', 'markAsReady', 'markAsCompleted'] as $step) {
+        $queue->call($step, $order->id);
+    }
+
+    Mail::assertSentCount(3);
+    foreach (['is confirmed and being prepared', 'is ready for pickup', 'has been collected'] as $subject) {
+        Mail::assertSent(\App\Mail\OrderStageMail::class, fn ($m) => $m->hasTo('ada@example.com') && str_ends_with($m->envelope()->subject, $subject));
+    }
+    expect((new \App\Mail\OrderStageMail($order->refresh(), Order::FULFILMENT_READY))->render())->toContain('Pickup time:', 'IS-1', 'ready');
 });

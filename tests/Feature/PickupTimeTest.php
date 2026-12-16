@@ -3,10 +3,10 @@
 use App\Livewire\Store\Checkout;
 use App\Services\Checkout\PickupWindows;
 use Carbon\CarbonImmutable;
-use Database\Seeders\StoreHoursSeeder;
+use App\Models\StoreHour;
 
 beforeEach(function () {
-    $this->seed(StoreHoursSeeder::class);
+    StoreHour::updateOrCreate(['weekday' => 3], ['opens_at' => '09:00', 'closes_at' => '20:00', 'is_closed' => false]);
     // A Wednesday, open 09:00 to 20:00.
     $this->travelTo(CarbonImmutable::parse('2026-12-16 13:40', config('shop.timezone')));
 });

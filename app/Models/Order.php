@@ -105,7 +105,7 @@ class Order extends Model
 
     public static function pickupMapUrl(): string
     {
-        return 'https://www.google.com/maps/search/?api=1&query='.urlencode('Isalee Eko, '.config('shop.pickup.address'));
+        return config('shop.pickup.map_url');
     }
 
     /** How the order is being paid, as written in emails. */

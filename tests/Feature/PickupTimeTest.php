@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Store\Checkout;
+use App\Models\Setting;
 use App\Services\Checkout\PickupWindows;
 use Carbon\CarbonImmutable;
 use App\Models\StoreHour;
@@ -11,13 +12,17 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-16 13:40', config('shop.timezone')));
 });
 
-it('never offers a pickup window that has already started', function () {
-    $open = app(PickupWindows::class)->windowsFor(now(config('shop.timezone')))->where('available', true);
+it('offers slots at the interval set in the admin, none of them in the past', function (int $minutes, string $first, string $end) {
+    Setting::put('pickup_step_minutes', $minutes);
 
-    expect($open->map(fn ($w) => $w['start']->format('H:i'))->values()->all())->toBe(['15:00', '17:00', '19:00']);
-});
+    $slot = app(PickupWindows::class)->windowsFor(now(config('shop.timezone')))->first();
 
-it('ends the last window at closing time', function () {
-    expect(Checkout::windowLabel(CarbonImmutable::parse('2026-12-16 19:00', config('shop.timezone'))))
-        ->toEndWith('19:00–20:00');
+    expect([$slot['start']->format('H:i'), $slot['end']->format('H:i')])->toBe([$first, $end])
+        ->and(Checkout::windowLabel($slot['start'], $slot['end']))->toEndWith("{$first}–{$end}");
+})->with([[15, '14:15', '14:30'], [30, '14:30', '15:00'], [60, '15:00', '16:00']]);
+
+it('ends the last slot at closing time', function () {
+    Setting::put('pickup_step_minutes', 60);
+    expect(Checkout::windowLabel(CarbonImmutable::parse('2026-12-16 19:30', config('shop.timezone'))))
+        ->toEndWith('19:30–20:00');
 });

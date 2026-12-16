@@ -724,7 +724,7 @@ class Checkout extends Component
 
         // Without a saved end, a window stops at closing time if that comes first.
         if (! $end) {
-            $end = $start->addHours(config('shop.pickup.window_hours'));
+            $end = $start->addMinutes(PickupWindows::minutes());
             $close = app(StoreHours::class)->hoursFor($start)[1] ?? null;
 
             if ($close && $close->greaterThan($start) && $close->lessThan($end)) {

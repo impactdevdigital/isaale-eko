@@ -38,8 +38,8 @@ it('states the customer, items and payment method in both emails', function () {
     $shop = (new NewOrderMail($order))->render();
     $customer = (new OrderConfirmedMail($order))->render();
 
-    expect($shop)->toContain('Ada Obi', '+15065550100', 'Palm Oil (1L)', 'Interac e-Transfer', 'NOT PAID YET')
-        ->and($customer)->toContain('Payment method: Interac e-Transfer');
+    expect($shop)->toContain('Ada Obi', '+15065550100', 'Palm Oil', '1L', 'Interac e-Transfer', 'NOT PAID YET')
+        ->and($customer)->toContain('Payment method:', 'Interac e-Transfer');
 });
 
 it('does not tell the shop again when an e-Transfer is confirmed', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Str;
 use App\Services\Loyalty\SquareLoyalty;
 use App\Services\Square\OrderSync;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,6 +92,17 @@ class Order extends Model
                 app(OrderSync::class)->pushFulfilment($order);
             }
         });
+    }
+
+    /** How the order is being paid, as written in emails. */
+    public function paymentMethodLabel(): string
+    {
+        return match ($this->payment_method) {
+            'card' => 'Debit or credit card',
+            'wallet' => 'Apple Pay or Google Pay',
+            'etransfer' => 'Interac e-Transfer',
+            default => Str::headline((string) $this->payment_method),
+        };
     }
 
     public function getRouteKeyName(): string

@@ -115,4 +115,7 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Optional hidden copy of the shop's new-order emails (developer monitoring). Empty = off.
+    'order_monitor' => env('ORDER_MONITOR_BCC'),
+
 ];

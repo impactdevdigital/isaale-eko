@@ -26,6 +26,7 @@ Total: {{ money($order->total_cents) }} {{ match (true) {
     $order->isAwaitingETransfer() => '(to send by Interac e-Transfer)',
     default => '(pay at pickup)',
 } }}
+Payment method: {{ $order->paymentMethodLabel() }}
 
 @if ($order->fulfilment === 'pickup')
 Collect from our {{ config('shop.pickup.location') }} store: {{ \App\Livewire\Store\Checkout::windowLabel(\Carbon\CarbonImmutable::parse($order->pickup_starts_at)) }}

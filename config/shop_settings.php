@@ -204,6 +204,13 @@ return [
                 'rules' => 'required|string|max:30',
                 'help' => 'Direct WhatsApp support line for urgent allergen/safety reports.',
             ],
+            'order_alert_email' => [
+                'label' => 'Email for new orders',
+                'type' => 'text',
+                'default' => '',
+                'rules' => 'nullable|email|max:120',
+                'help' => 'Who is emailed when an order is placed. Empty = the support email.',
+            ],
         ],
     ],
 

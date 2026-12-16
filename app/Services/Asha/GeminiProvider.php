@@ -2,6 +2,7 @@
 
 namespace App\Services\Asha;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 

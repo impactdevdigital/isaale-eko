@@ -28,7 +28,7 @@ beforeEach(function () {
 function geminiSays(array $answer): void
 {
     $answer += ['reply' => 'OK.', 'offer_staff' => false, 'category' => 'enquiry', 'summary' => '', 'product_ids' => [], 'show_store_info' => false,
-        'recipe_id' => 0, 'people' => 0, 'budget' => 0, 'unanswered' => '', 'order_number' => ''];
+        'recipe_id' => 0, 'people' => 0, 'budget' => 0, 'unanswered' => '', 'order_number' => '', 'account' => ''];
 
     Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['steps' => [
         ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => json_encode($answer)]]],
@@ -276,4 +276,42 @@ it('adds only the required ingredients unless optional ones are ticked', functio
     $chat = $ask();
     $chat->call('addRecipe', 1, [$optional->first()['variation']]);
     expect(app(Cart::class)->count())->toBe((int) ($required->sum('quantity') + $optional->first()['quantity']));
+});
+
+it('shows a signed-in shopper their own orders without sending them to the AI', function () {
+    $user = \App\Models\User::factory()->create();
+    geminiSays(['reply' => 'Here they are.', 'account' => 'orders']);
+
+    Livewire::actingAs($user)->test(AshaChat::class)
+        ->set('question', 'show my order history')
+        ->call('send')
+        ->assertSee('You have no orders yet.');
+});
+
+it('asks a guest to sign in for points', function () {
+    geminiSays(['reply' => 'Here.', 'account' => 'points']);
+
+    Livewire::test(AshaChat::class)->set('question', 'how many points do I have?')->call('send')
+        ->assertSee('Sign in to see your points and orders here.');
+});
+
+it('does not show products to someone reporting a problem', function () {
+    $this->seed(DemoCatalogSeeder::class);
+    $product = \App\Models\Product::firstOrFail();
+    geminiSays(['reply' => 'Sorry to hear that.', 'category' => 'problem', 'product_ids' => [$product->id]]);
+
+    Livewire::test(AshaChat::class)->set('question', 'can I return '.$product->name)->call('send')
+        ->assertSet('messages.1.products', []);
+});
+
+it('emails the shopper a confirmation when they contact the team', function () {
+    Mail::fake();
+
+    Livewire::test(AshaChat::class)
+        ->call('talkToTeam')
+        ->set('name', 'Ada')->set('email', 'ada@example.com')->set('topic', 'other')->set('details', 'Please call me.')
+        ->call('escalate')
+        ->assertHasNoErrors();
+
+    Mail::assertSent(\App\Mail\AshaCaseReceivedMail::class, fn ($m) => $m->hasTo('ada@example.com'));
 });

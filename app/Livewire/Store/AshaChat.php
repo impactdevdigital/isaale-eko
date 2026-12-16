@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Store;
 
+use App\Mail\AshaCaseReceivedMail;
 use App\Mail\AshaEscalationMail;
 use App\Models\Order;
 use App\Models\OrderIssue;
@@ -10,6 +11,7 @@ use App\Models\Recipe;
 use App\Models\Setting;
 use App\Models\StoreHour;
 use App\Services\Asha\Asha;
+use App\Services\Loyalty\SquareLoyalty;
 use App\Services\Baskets\BudgetBuilder;
 use App\Services\Kitchen\RecipeResolver;
 use App\Services\Kitchen\ResolvedLine;
@@ -131,6 +133,10 @@ class AshaChat extends Component
             $order ? $message['order'] = $this->orderCard($order) : $this->pendingOrder = $answer['order_number'];
         }
 
+        if ($answer['account'] !== '') {
+            $message = $this->withAccount($message, $answer['account']);
+        }
+
         $this->say($message);
 
         if ($answer['offer_staff']) {
@@ -139,6 +145,41 @@ class AshaChat extends Component
             $this->summary = $answer['summary'];
             $this->topic = ['safety' => 'safety', 'problem' => 'order'][$answer['category']] ?? 'product';
         }
+    }
+
+    // ----- The signed-in shopper's own points and orders --------------------
+
+    /**
+     * Looked up by the shop and shown in the chat; never sent to the AI.
+     *
+     * @param  array<string, mixed>  $message
+     * @return array<string, mixed>
+     */
+    private function withAccount(array $message, string $about): array
+    {
+        if (! Auth::check()) {
+            $message['account'] = ['text' => __('Sign in to see your points and orders here.'), 'url' => route('login'), 'label' => __('Sign in')];
+
+            return $message;
+        }
+
+        if ($about === 'orders') {
+            $orders = Order::with('items')->where('user_id', Auth::id())->latest('id')->take(3)->get();
+            $message['orders'] = $orders->map(fn (Order $o) => $this->orderCard($o))->all();
+            $message['account'] = ['text' => $orders->isEmpty() ? __('You have no orders yet.') : __('Your most recent orders:'), 'url' => route('account.orders'), 'label' => __('See all orders')];
+
+            return $message;
+        }
+
+        $progress = app(SquareLoyalty::class)->progress(Auth::user(), false);
+        $text = match (true) {
+            ! $progress->enabled || ! $progress->available => __('I can’t load your points right now. Your rewards page has the latest.'),
+            ! $progress->phone => __('Add your phone number on your rewards page so we can find your points.'),
+            default => __('You have :points points. :remaining more to your next reward.', ['points' => $progress->points, 'remaining' => $progress->remaining()]),
+        };
+        $message['account'] = ['text' => $text, 'url' => route('account.rewards'), 'label' => __('See my rewards')];
+
+        return $message;
     }
 
     // ----- Team handover: only after the shopper says yes -------------------
@@ -220,6 +261,12 @@ class AshaChat extends Component
             Mail::to($to)->send(new AshaEscalationMail($issue));
         } catch (\Throwable $e) {
             report($e); // the case is on the Issues Desk even if the email fails
+        }
+
+        try {
+            Mail::to($email)->send(new AshaCaseReceivedMail($issue));
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         $this->reference = $issue->reference;

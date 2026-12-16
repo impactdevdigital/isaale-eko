@@ -204,7 +204,14 @@
                                 <p class="rounded-md bg-surface px-3 py-2 text-[12px] font-bold">{{ __('Build My Basket is on: :amount. Your basket shows what is left as you shop.', ['amount' => money($message['budget'])]) }}</p>
                             @endif
 
-                            @if ($order = $message['order'] ?? null)
+                            @if ($account = $message['account'] ?? null)
+                                <div class="flex flex-col gap-1.5 rounded-md bg-surface p-3 text-[13px]">
+                                    <p>{{ $account['text'] }}</p>
+                                    <a href="{{ $account['url'] }}" class="font-extrabold underline">{{ $account['label'] }}</a>
+                                </div>
+                            @endif
+
+                            @foreach (array_filter([$message['order'] ?? null, ...($message['orders'] ?? [])]) as $order)
                                 <div class="flex flex-col gap-1.5 rounded-md bg-surface p-3 text-[13px] sm:p-4">
                                     <p class="text-[15px] font-extrabold">{{ __('Order :number', ['number' => $order['number']]) }}</p>
                                     <p><span class="text-body-muted">{{ __('Status') }}:</span> <strong>{{ __($order['stage']) }}</strong></p>
@@ -213,7 +220,7 @@
                                     @endif
                                     <p><span class="text-body-muted">{{ __('Items') }}:</span> {{ $order['items'] }} · {{ money($order['total']) }}</p>
                                 </div>
-                            @endif
+                            @endforeach
                         </div>
                     </div>
                 @endif

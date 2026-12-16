@@ -8,6 +8,8 @@ return [
 
     'pickup' => [
         'location' => 'Saint John, NB, Canada',
+        // Shown in order emails, linked to Google Maps.
+        'address' => '333 Main St, Saint John, NB E2K 1J1',
 
         // Customers pick a window of this many hours; capacity is per window.
         'window_hours' => 2,

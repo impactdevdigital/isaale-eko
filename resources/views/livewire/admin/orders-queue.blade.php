@@ -301,7 +301,7 @@
                                         wire:click="startPreparing({{ $order->id }})"
                                         style="background-color: #DF2600;"
                                         class="flex-1 py-2 px-3 rounded-xl text-white text-xs font-bold shadow-xs text-center active:scale-98 transition-transform">
-                                    Accept &amp; Prepare
+                                    Confirm order &amp; prepare
                                 </button>
                             @elseif ($order->fulfilment_status === \App\Models\Order::FULFILMENT_PREPARING)
                                 <button type="button"
@@ -515,7 +515,7 @@
                                                     wire:click="startPreparing({{ $order->id }})"
                                                     style="background-color: #DF2600;"
                                                     class="px-3 py-1.5 rounded-xl text-white text-xs font-bold hover:opacity-90 transition-opacity shadow-xs">
-                                                Accept &amp; Prepare
+                                                Confirm order &amp; prepare
                                             </button>
                                         @elseif ($order->fulfilment_status === \App\Models\Order::FULFILMENT_PREPARING)
                                             <button type="button"
@@ -1024,7 +1024,7 @@
                                             wire:click="startPreparing({{ $selectedOrder->id }})"
                                             style="background-color: #DF2600;"
                                             class="flex-1 py-3 px-4 rounded-xl text-white font-extrabold text-sm hover:opacity-90 transition-opacity shadow-xs text-center active:scale-98">
-                                        Accept &amp; Start Preparing
+                                        Confirm order &amp; start preparing
                                     </button>
                                     <button type="button"
                                             wire:click="markAsReady({{ $selectedOrder->id }})"

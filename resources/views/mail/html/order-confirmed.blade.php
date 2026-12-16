@@ -14,6 +14,7 @@
             Message: <strong>{{ $order->number }}</strong>
         </p>
         <p style="margin:0 0 20px;">We start preparing your order once the transfer arrives. Please send it by {{ $order->placed_at->copy()->addHours($etransfer['hold_hours'])->setTimezone(config('shop.timezone'))->format('l j M, H:i') }} or the order may be cancelled.</p>
+        <p style="margin:0 0 20px;"><strong>Already paid?</strong> If you have already sent it, you don’t need to send it again. Someone from our team will confirm your payment, and you will then receive your order confirmation email.</p>
     @else
         <p style="margin:0 0 20px;">Your order <strong>{{ $order->number }}</strong> is confirmed.</p>
     @endif

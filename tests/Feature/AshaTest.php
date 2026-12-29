@@ -315,3 +315,38 @@ it('emails the shopper a confirmation when they contact the team', function () {
 
     Mail::assertSent(\App\Mail\AshaCaseReceivedMail::class, fn ($m) => $m->hasTo('ada@example.com'));
 });
+
+it('posts a short alert to Slack when a case is passed on, and never the chat transcript', function () {
+    Mail::fake();
+    Setting::put('asha_slack_webhook', 'https://hooks.slack.com/services/T000/B000/XXXX');
+    geminiSays(['reply' => 'Shall I pass this to the team?', 'offer_staff' => true, 'category' => 'enquiry', 'summary' => 'Wants a callback.']);
+    Http::fake(['hooks.slack.com/*' => Http::response('ok')] + []);
+
+    Livewire::test(AshaChat::class)
+        ->set('question', 'Can someone call me about a bulk order?')
+        ->call('send')
+        ->call('acceptOffer')
+        ->set('name', 'Ada')->set('email', 'ada@example.com')->set('topic', 'other')
+        ->set('details', 'Please call after 5pm.')
+        ->call('escalate')
+        ->assertHasNoErrors();
+
+    $issue = OrderIssue::sole();
+    Http::assertSent(fn (Request $r) => str_starts_with($r->url(), 'https://hooks.slack.com/services/')
+        && str_contains($r['text'], $issue->reference)
+        && str_contains($r['text'], 'ada@example.com')
+        && ! str_contains($r['text'], 'bulk order'));
+});
+
+it('sends nothing to Slack when no webhook is saved or it is not a Slack address', function () {
+    Mail::fake();
+    Http::fake();
+    $issue = OrderIssue::create(['reference' => 'IS-TEST', 'contact_name' => 'Ada', 'contact_email' => 'ada@example.com', 'kind' => 'enquiry',
+        'channel' => OrderIssue::CHANNEL_WEBSITE, 'status' => OrderIssue::STATUS_NEW, 'description' => 'x', 'reported_at' => now(), 'due_at' => now()->addDay(), 'item_instruction' => 'none']);
+
+    \App\Services\Asha\SlackAlert::send($issue);
+    Setting::put('asha_slack_webhook', 'https://example.com/hook');
+    \App\Services\Asha\SlackAlert::send($issue);
+
+    Http::assertNothingSent();
+});

@@ -11,6 +11,7 @@ use App\Models\Recipe;
 use App\Models\Setting;
 use App\Models\StoreHour;
 use App\Services\Asha\Asha;
+use App\Services\Asha\SlackAlert;
 use App\Services\Loyalty\SquareLoyalty;
 use App\Services\Baskets\BudgetBuilder;
 use App\Services\Kitchen\RecipeResolver;
@@ -262,6 +263,8 @@ class AshaChat extends Component
         } catch (\Throwable $e) {
             report($e); // the case is on the Issues Desk even if the email fails
         }
+
+        SlackAlert::send($issue);
 
         try {
             Mail::to($email)->send(new AshaCaseReceivedMail($issue));

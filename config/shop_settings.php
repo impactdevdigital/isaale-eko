@@ -283,6 +283,13 @@ return [
                 'rules' => 'nullable|email|max:120',
                 'help' => 'Who is emailed when Asha passes a shopper to the team. Empty = the support email.',
             ],
+            'asha_slack_webhook' => [
+                'label' => 'Slack alert address (optional)',
+                'type' => 'text',
+                'default' => '',
+                'rules' => 'nullable|url|max:200|starts_with:https://hooks.slack.com/',
+                'help' => 'A Slack incoming webhook address. When set, a short alert is also posted to that Slack channel whenever Asha passes a shopper to the team. Treat it like a password. Empty = no Slack alert.',
+            ],
         ],
     ],
 ];
